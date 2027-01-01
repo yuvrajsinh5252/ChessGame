@@ -30,8 +30,8 @@ export async function updateGameResults(
     prisma.userStats.findUnique({ where: { userId: player2Id } }),
   ]);
 
-  const player1Rating = player1Stats?.rating || 1200;
-  const player2Rating = player2Stats?.rating || 1200;
+  const player1Rating = player1Stats?.rating ?? 1200;
+  const player2Rating = player2Stats?.rating ?? 1200;
 
   const player1Expected = calculateExpectedScore(player1Rating, player2Rating);
   const player2Expected = calculateExpectedScore(player2Rating, player1Rating);
@@ -114,7 +114,7 @@ export async function updateGameResults(
             player1ActualScore === 1 ? (player1Stats?.winStreak || 0) + 1 : 0,
         },
         bestRating: {
-          set: Math.max(player1NewRating, player1Stats?.bestRating || 1200),
+          set: Math.max(player1NewRating, player1Stats?.bestRating ?? 1200),
         },
       },
     }),
@@ -142,7 +142,7 @@ export async function updateGameResults(
             player2ActualScore === 1 ? (player2Stats?.winStreak || 0) + 1 : 0,
         },
         bestRating: {
-          set: Math.max(player2NewRating, player2Stats?.bestRating || 1200),
+          set: Math.max(player2NewRating, player2Stats?.bestRating ?? 1200),
         },
       },
     }),

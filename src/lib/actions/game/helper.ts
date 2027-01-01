@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher-server";
 import { Board } from "@/store/useChessStore";
 import { GameState, winner } from "@/types/onlineChess";
-import { isKingInCheck } from "@/utils/kingCheck";
+import { isCheckMate, isKingInCheck } from "@/utils/kingCheck";
 import { updateGameResults } from "./rating";
 
 const ALLOWED_PROMOTION_PIECES = new Set(["Q", "R", "B", "N"]);
@@ -138,14 +138,17 @@ export async function serverPawnPromote(
   const newBoard = board.map((r) => [...r]);
   newBoard[row][col] = currentPlayer === "black" ? piece.toLowerCase() : piece;
 
+  const nextPlayer = currentPlayer === "white" ? "black" : "white";
+  const checkMateResult = isCheckMate(newBoard, nextPlayer);
+  const nextWinner = (
+    checkMateResult === "noCheckMate" ? "none" : checkMateResult
+  ) as winner;
+
   const gameState: GameState = {
     board: newBoard,
-    currentPlayer: currentPlayer === "white" ? "black" : "white",
-    winner: game.winner as winner,
-    isKingInCheck: isKingInCheck(
-      newBoard,
-      currentPlayer === "white" ? "black" : "white"
-    )
+    currentPlayer: nextPlayer,
+    winner: nextWinner,
+    isKingInCheck: isKingInCheck(newBoard, nextPlayer)
       ? currentPlayer === "black"
         ? "K"
         : "k"
@@ -167,7 +170,8 @@ export async function serverPawnPromote(
       canPawnPromote: game.canPawnPromote,
     },
     data: {
-      currentPlayer: currentPlayer === "white" ? "black" : "white",
+      currentPlayer: nextPlayer,
+      winner: nextWinner,
       board: JSON.stringify(newBoard),
       isKingInCheck: gameState.isKingInCheck,
       canPawnPromote: JSON.stringify({}),
@@ -176,6 +180,21 @@ export async function serverPawnPromote(
 
   if (updated.count !== 1) {
     throw new Error("Promotion conflict");
+  }
+
+  if (nextWinner !== "none") {
+    const player1 = game.players.find((p) => p.color === "white");
+    const player2 = game.players.find((p) => p.color === "black");
+    if (player1?.id && player2?.id) {
+      const isDraw = nextWinner === "draw" || nextWinner === "stalemate";
+      const winnerId =
+        nextWinner === "white"
+          ? player2.id
+          : nextWinner === "black"
+          ? player1.id
+          : null;
+      await updateGameResults(winnerId, player1.id, player2.id, isDraw, gameId);
+    }
   }
 
   await pusherServer.trigger(`private-room-${gameId}`, "promote", gameState);

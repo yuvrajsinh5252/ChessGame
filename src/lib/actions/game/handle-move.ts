@@ -127,6 +127,18 @@ export async function handlePlayerMove(
       );
 
       if (data) {
+        // Disallow castling out of or through check
+        if (isKingInCheck(board, currentPlayer)) {
+          throw new Error("Cannot castle while in check");
+        }
+        const passCol = (from.col + to.col) / 2;
+        const passBoard = board.map((row) => row.slice());
+        passBoard[from.row][passCol] = piece;
+        passBoard[from.row][from.col] = null;
+        if (isKingInCheck(passBoard, currentPlayer)) {
+          throw new Error("Cannot castle through check");
+        }
+
         newBoard[from.row][data.rookCol] = null;
         newBoard[from.row][data.newRookCol] = data.rook;
       }
@@ -152,28 +164,14 @@ export async function handlePlayerMove(
           : "K"
         : "noCheck",
       kingCheckOrMoved:
-        (currentPlayer === "black" && to.row === 0) ||
-        (currentPlayer === "white" && to.row === 7) ||
-        (piece === "K" &&
-          from.row === 7 &&
-          from.col === 4 &&
-          to.row === 7 &&
-          to.col === 6) ||
-        (piece === "k" &&
-          from.row === 0 &&
-          from.col === 4 &&
-          to.row === 0 &&
-          to.col === 6) ||
-        OpponentKingCheck
-          ? OpponentKingCheck
-            ? {
-                ...kingCheckOrMoved,
-                [currentPlayer === "white" ? "black" : "white"]: true,
-              }
-            : {
-                ...kingCheckOrMoved,
-                [currentPlayer]: true,
-              }
+        piece === "K" || piece === "k" || OpponentKingCheck
+          ? {
+              ...kingCheckOrMoved,
+              ...(piece === "K" || piece === "k" ? { [currentPlayer]: true } : {}),
+              ...(OpponentKingCheck
+                ? { [currentPlayer === "white" ? "black" : "white"]: true }
+                : {}),
+            }
           : kingCheckOrMoved,
       rookMoved: {
         ...rookMoved,
@@ -229,10 +227,15 @@ export async function handlePlayerMove(
     if (gameState.canPromotePawn) {
       gameState.currentPlayer = currentPlayer;
       gameState.status = "promote";
+      gameState.winner = "none";
     }
 
     const res = isCheckMate(newBoard, newCurrentPlayer);
-    const nextWinner = res === "noCheckMate" ? "none" : res;
+    const nextWinner = gameState.canPromotePawn
+      ? "none"
+      : res === "noCheckMate"
+      ? "none"
+      : res;
 
     // Atomically persist move only if game is still active and on the expected turn
     const updated = await prisma.game.updateMany({

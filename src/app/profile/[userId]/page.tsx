@@ -17,8 +17,18 @@ export async function generateMetadata(props: {
 }): Promise<Metadata> {
   const user = await prisma.user.findUnique({
     where: { id: (await props.params).userId },
-    include: {
-      userStats: true,
+    select: {
+      id: true,
+      name: true,
+      image: true,
+      userStats: {
+        select: {
+          rating: true,
+          gamesPlayed: true,
+          wins: true,
+          losses: true,
+        },
+      },
     },
   });
 
@@ -53,7 +63,10 @@ export default async function Page(props: { params: Params }) {
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: {
+    select: {
+      id: true,
+      name: true,
+      image: true,
       userStats: true,
       gameHistory: {
         orderBy: {

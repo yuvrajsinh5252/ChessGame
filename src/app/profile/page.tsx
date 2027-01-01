@@ -17,7 +17,7 @@ export const metadata: Metadata = generatePageSEO({
   path: "profile",
 });
 
-async function getUserProfile(email: string, playerId: string) {
+async function getUserProfile(playerId: string) {
   const userStats = await prisma.userStats.findUnique({
     where: { userId: playerId },
   });
@@ -36,8 +36,12 @@ async function getUserProfile(email: string, playerId: string) {
   }
 
   const user = await prisma.user.findUnique({
-    where: { email },
-    include: {
+    where: { id: playerId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      image: true,
       userStats: true,
       accounts: {
         select: {
@@ -62,7 +66,7 @@ async function MatchHistory(userId: string) {
 export default async function Page() {
   const session = await auth();
 
-  if (!session?.user?.id || !session.user.email) {
+  if (!session?.user?.id) {
     return (
       <div className="h-screen flex items-center justify-center">
         <p>Not authenticated</p>
@@ -70,7 +74,7 @@ export default async function Page() {
     );
   }
 
-  const userProfile = await getUserProfile(session.user.email, session.user.id);
+  const userProfile = await getUserProfile(session.user.id);
   const matchHistory = await MatchHistory(session.user.id);
 
   if (!userProfile) {

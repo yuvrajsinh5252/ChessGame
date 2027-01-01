@@ -1,7 +1,6 @@
 "use server";
 
 import { auth } from "@/auth";
-import { pusherServer } from "@/lib/pusher-server";
 import { redis } from "@/lib/redis";
 
 const QUEUE_KEY = "matchmaking_queue";
@@ -15,9 +14,6 @@ export async function leaveQueue() {
 
   try {
     await redis.zrem(QUEUE_KEY, queueId);
-    await pusherServer.trigger("private-queue", "player-left", {
-      playerId: queueId,
-    });
     return { success: true };
   } catch (error) {
     console.error("Failed to leave queue:", error);

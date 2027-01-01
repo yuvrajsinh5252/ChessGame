@@ -13,9 +13,11 @@ const contentSecurityPolicy = [
   "base-uri 'self'",
   "form-action 'self' https://github.com https://accounts.google.com",
   "object-src 'none'",
+  ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
 const nextConfig = {
+  poweredByHeader: false,
   images: {
     remotePatterns: [
       {

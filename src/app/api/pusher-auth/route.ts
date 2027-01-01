@@ -2,6 +2,10 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher-server";
 
+const SOCKET_ID_RE = /^\d+\.\d+$/;
+const CHANNEL_NAME_RE = /^[A-Za-z0-9_\-=@,.;]+$/;
+const MAX_CHANNEL_LENGTH = 200;
+
 export async function POST(req: Request) {
   const session = await auth();
   const userId = session?.user?.id;
@@ -14,7 +18,13 @@ export async function POST(req: Request) {
   const socketId = params.get("socket_id");
   const channelName = params.get("channel_name");
 
-  if (!socketId || !channelName) {
+  if (
+    !socketId ||
+    !channelName ||
+    !SOCKET_ID_RE.test(socketId) ||
+    channelName.length > MAX_CHANNEL_LENGTH ||
+    !CHANNEL_NAME_RE.test(channelName)
+  ) {
     return new Response("Bad Request", { status: 400 });
   }
 
@@ -35,6 +45,9 @@ export async function POST(req: Request) {
       ? "private-room-"
       : "private-chat-";
     const roomId = channelName.slice(prefix.length);
+    if (!roomId) {
+      return new Response("Bad Request", { status: 400 });
+    }
     const participant = await prisma.player.findFirst({
       where: {
         gameId: roomId,
@@ -49,16 +62,11 @@ export async function POST(req: Request) {
     return Response.json(authResponse);
   }
 
-  if (channelName === "private-queue") {
-    const authResponse = pusherServer.authorizeChannel(socketId, channelName);
-    return Response.json(authResponse);
-  }
-
   if (channelName.startsWith("presence-")) {
     const presenceData = {
       user_id: userId,
       user_info: {
-        name: session.user?.name || "Player",
+        name: (session.user?.name || "Player").slice(0, 100),
       },
     };
     const authResponse = pusherServer.authorizeChannel(
