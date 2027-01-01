@@ -2,7 +2,7 @@
 
 import { useChessStore } from "@/store/useChessStore";
 import { ChessPiece } from "./chessPiece";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import useStore from "@/lib/hooks/useStore";
 import { initialBoard } from "@/utils/initialSetup";
 import { LoadingBoard } from "../common/loadingBoard";
@@ -32,6 +32,12 @@ export default function ChessBoard() {
     row: number;
     col: number;
   } | null>(null);
+  const [prevPlayer, setPrevPlayer] = useState(currentPlayer);
+
+  if (prevPlayer !== currentPlayer) {
+    setPrevPlayer(currentPlayer);
+    setSelectedPiece(null);
+  }
 
   // drag and drop handlers
   const handleDrop = (
@@ -53,11 +59,6 @@ export default function ChessBoard() {
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
   };
-
-  // remove selected piece if the current player changes
-  useEffect(() => {
-    setSelectedPiece(null);
-  }, [currentPlayer]);
 
   const handlePieceClick = (row: number, col: number) => {
     if (board && !board[row][col]) return;

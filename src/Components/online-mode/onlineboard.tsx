@@ -36,6 +36,12 @@ export function OnlineBoard({
     row: number;
     col: number;
   } | null>(null);
+  const [prevPlayer, setPrevPlayer] = useState(gameState.currentPlayer);
+
+  if (prevPlayer !== gameState.currentPlayer) {
+    setPrevPlayer(gameState.currentPlayer);
+    setSelectedPiece(null);
+  }
 
   useEffect(() => {
     const fetchGameState = async () => {
@@ -166,11 +172,6 @@ export function OnlineBoard({
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
   };
-
-  // remove selected piece if the current player changes
-  useEffect(() => {
-    setSelectedPiece(null);
-  }, [gameState.currentPlayer]);
 
   const handlePieceClick = async (row: number, col: number) => {
     if (gameState.board && !gameState.board[row][col]) return;

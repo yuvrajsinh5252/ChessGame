@@ -9,16 +9,19 @@ import {
 } from "@/Components/ui/dialog";
 import { useChessStore } from "@/store/useChessStore";
 import JSConfetti from "js-confetti";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 export const CheckMate = () => {
   const { isCheckMate } = useChessStore((state) => state);
-  const [isClient, setIsClient] = useState(false);
+  const isClient = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   useEffect(() => {
-    if (typeof window !== "undefined" && isCheckMate !== "noCheckMate") {
-      setIsClient(true);
-      setTimeout(() => {
+    if (isCheckMate !== "noCheckMate") {
+      const timeout = setTimeout(() => {
         const confetti = new JSConfetti();
         confetti.addConfetti({
           confettiColors: [
@@ -45,10 +48,11 @@ export const CheckMate = () => {
           confettiNumber: 20,
         });
       }, 1000);
+      return () => clearTimeout(timeout);
     }
   }, [isCheckMate]);
 
-  if (!isClient) return null;
+  if (!isClient || isCheckMate === "noCheckMate") return null;
 
   return (
     <div>

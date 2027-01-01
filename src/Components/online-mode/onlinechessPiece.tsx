@@ -14,19 +14,21 @@ export function OnlineChessPiece({
   movingPiece,
 }: OnlinePiece) {
   const { pieceTheme, boardTheme } = useThemeStore((state) => state);
-  const [isMoving, setIsMoving] = useState(false);
+  const shouldMove =
+    movingPiece?.fromRow === position.row &&
+    movingPiece?.fromCol === position.col;
+  const moveKey = shouldMove
+    ? `${movingPiece.fromRow}-${movingPiece.fromCol}-${movingPiece.toRow}-${movingPiece.toCol}`
+    : null;
+  const [finishedMove, setFinishedMove] = useState<string | null>(null);
+  const isMoving = !!moveKey && finishedMove !== moveKey;
   const pieceRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (
-      movingPiece?.fromRow === position.row &&
-      movingPiece?.fromCol === position.col
-    ) {
-      setIsMoving(true);
-      const timeout = setTimeout(() => setIsMoving(false), 300);
-      return () => clearTimeout(timeout);
-    }
-  }, [movingPiece, position]);
+    if (!moveKey) return;
+    const timeout = setTimeout(() => setFinishedMove(moveKey), 300);
+    return () => clearTimeout(timeout);
+  }, [moveKey]);
 
   if (!type) {
     if (

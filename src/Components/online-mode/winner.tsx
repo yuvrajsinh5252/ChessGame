@@ -9,7 +9,7 @@ import {
 } from "@/Components/ui/dialog";
 import useOnlineChessStore from "@/store/useOnlineChessStore";
 import { deleteGame } from "@/lib/actions/game/helper";
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import JSConfetti from "js-confetti";
 import { Button } from "../ui/button";
 
@@ -17,12 +17,15 @@ export const Winner = () => {
   const { gameState, players } = useOnlineChessStore((state) => state);
   const winner = gameState?.winner;
 
-  const [isClient, setIsClient] = useState(false);
+  const isClient = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   useEffect(() => {
-    if (typeof window !== "undefined" && winner !== "none") {
-      setIsClient(true);
-      setTimeout(() => {
+    if (winner !== "none") {
+      const timeout = setTimeout(() => {
         const confetti = new JSConfetti();
         confetti.addConfetti({
           confettiColors: [
@@ -49,10 +52,11 @@ export const Winner = () => {
           confettiNumber: 20,
         });
       }, 1000);
+      return () => clearTimeout(timeout);
     }
   }, [winner]);
 
-  if (!isClient) return null;
+  if (!isClient || winner === "none") return null;
 
   return (
     <Dialog open={true}>

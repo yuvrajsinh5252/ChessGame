@@ -1,5 +1,4 @@
 import { Button } from "../ui/button";
-import { useEffect, useState } from "react";
 import useOnlineChessStore from "@/store/useOnlineChessStore";
 import { handlePlayerResign } from "@/lib/actions/game/helper";
 import { handlePlayerDraw } from "@/lib/actions/game/draw";
@@ -11,14 +10,8 @@ export function GameControl({
   playerId: string;
   roomId: string;
 }) {
-  const { players } = useOnlineChessStore((state) => state);
-  const [drawRequest, setDrawRequest] = useState(false);
-
-  useEffect(() => {
-    if (!players[0]?.drawRequest && !players[1]?.drawRequest) {
-      setDrawRequest(false);
-    }
-  }, [players]);
+  const { players, updatePlayersState } = useOnlineChessStore((state) => state);
+  const drawRequest = players.some((p) => p.drawRequest);
 
   return (
     <div className="absolute bottom-5 flex gap-2">
@@ -46,7 +39,11 @@ export function GameControl({
       <Button
         disabled={drawRequest}
         onClick={() => {
-          setDrawRequest(true);
+          updatePlayersState(
+            players.map((p) =>
+              p.id !== playerId ? { ...p, drawRequest: true } : p
+            )
+          );
           handlePlayerDraw(roomId);
         }}
       >
