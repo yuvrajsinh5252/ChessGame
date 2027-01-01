@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
-import { Search, UserPlus } from "lucide-react";
+import { Check, Search, UserPlus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { searchUsers } from "@/lib/actions/friends/user.actions";
@@ -13,7 +13,8 @@ interface UserSearchResult {
   id: string;
   name: string | null;
   image: string | null;
-  isFriend: boolean;
+  friendshipStatus: "PENDING" | "ACCEPTED" | "DECLINED" | null;
+  friendshipDirection: "incoming" | "outgoing" | null;
 }
 
 export function UserSearch() {
@@ -23,17 +24,12 @@ export function UserSearch() {
   const [isActionLoading, setIsActionLoading] = useState<string | null>(null);
 
   const handleSearch = async () => {
-    if (!searchQuery.trim()) return;
+    if (searchQuery.trim().length < 2) return;
 
     setIsLoading(true);
     try {
       const results = await searchUsers(searchQuery);
-      setSearchResults(
-        results.map((user) => ({
-          ...user,
-          isFriend: user.friendshipStatus === "ACCEPTED",
-        }))
-      );
+      setSearchResults(results);
     } catch (error) {
       console.error("Error searching users:", error);
     } finally {
@@ -41,17 +37,28 @@ export function UserSearch() {
     }
   };
 
-  const handleAddFriend = async (userId: string) => {
+  const handleAction = async (
+    action: "add-friend" | "accept-friend",
+    userId: string
+  ) => {
     setIsActionLoading(userId);
     try {
-      await handleFriendRequest("add-friend", userId);
+      await handleFriendRequest(action, userId);
       setSearchResults((prev) =>
         prev.map((user) =>
-          user.id === userId ? { ...user, isFriend: true } : user
+          user.id === userId
+            ? {
+                ...user,
+                friendshipStatus:
+                  action === "accept-friend" ? "ACCEPTED" : "PENDING",
+                friendshipDirection:
+                  action === "accept-friend" ? null : "outgoing",
+              }
+            : user
         )
       );
     } catch (error) {
-      console.error("Error adding friend:", error);
+      console.error("Error updating friend status:", error);
     } finally {
       setIsActionLoading(null);
     }
@@ -110,11 +117,32 @@ export function UserSearch() {
                     {user.name}
                   </span>
                 </Link>
-                {!user.isFriend ? (
+                {user.friendshipStatus === "ACCEPTED" ? (
+                  <span className="text-sm text-gray-500">Friends</span>
+                ) : user.friendshipStatus === "PENDING" &&
+                  user.friendshipDirection === "outgoing" ? (
+                  <span className="text-sm text-gray-500">Request Sent</span>
+                ) : user.friendshipStatus === "PENDING" &&
+                  user.friendshipDirection === "incoming" ? (
+                  <Button
+                    size="sm"
+                    onClick={() => handleAction("accept-friend", user.id)}
+                    disabled={isActionLoading === user.id}
+                  >
+                    {isActionLoading === user.id ? (
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    ) : (
+                      <>
+                        <Check className="w-4 h-4 mr-2 max-sm:mr-0" />
+                        <span className="max-sm:hidden">Accept</span>
+                      </>
+                    )}
+                  </Button>
+                ) : (
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => handleAddFriend(user.id)}
+                    onClick={() => handleAction("add-friend", user.id)}
                     disabled={isActionLoading === user.id}
                   >
                     {isActionLoading === user.id ? (
@@ -126,8 +154,6 @@ export function UserSearch() {
                       </>
                     )}
                   </Button>
-                ) : (
-                  <span className="text-sm text-gray-500">Friends</span>
                 )}
               </div>
             ))}

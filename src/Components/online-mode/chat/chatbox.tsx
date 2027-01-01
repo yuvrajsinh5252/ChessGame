@@ -50,7 +50,7 @@ function Chat({ roomId }: { roomId: string }) {
 
     fetchMessages();
 
-    const channel = pusherClient.subscribe(`${roomId}`);
+    const channel = pusherClient.subscribe(`private-chat-${roomId}`);
     channel.bind(
       "chat",
       (data: { message: string; playerId: string; name: string }) => {
@@ -92,7 +92,7 @@ function Chat({ roomId }: { roomId: string }) {
 
     return () => {
       channel.unbind("chat");
-      pusherClient.unsubscribe(`${roomId}`);
+      pusherClient.unsubscribe(`private-chat-${roomId}`);
     };
   }, [pusherClient, roomId, addMessage, playerId, setIsOpen, setMessageSeen]);
 
@@ -155,7 +155,7 @@ function Chat({ roomId }: { roomId: string }) {
                 onChange={(e) => setMessage(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && message.trim()) {
-                    sendMessage(roomId, message, playerId, playerName);
+                    sendMessage(roomId, message);
                     setMessage("");
                   }
                 }}
@@ -166,7 +166,7 @@ function Chat({ roomId }: { roomId: string }) {
                 disabled={!message.trim()}
                 onClick={async () => {
                   if (message.trim()) {
-                    await sendMessage(roomId, message, playerId, playerName);
+                    await sendMessage(roomId, message);
                     setMessage("");
                   }
                 }}

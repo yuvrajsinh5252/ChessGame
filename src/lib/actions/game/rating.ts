@@ -1,5 +1,3 @@
-"use server";
-
 import { prisma } from "@/lib/prisma";
 
 const K_FACTOR = 32; // Standard K-factor for chess ratings

@@ -6,8 +6,15 @@ import { prisma } from "./lib/prisma";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: PrismaAdapter(prisma),
+  trustHost: true,
   providers: [GitHub, Google],
   callbacks: {
+    signIn: ({ account, profile }) => {
+      if (account?.provider === "google") {
+        return profile?.email_verified === true;
+      }
+      return true;
+    },
     session: ({ session, user }) => {
       return {
         ...session,

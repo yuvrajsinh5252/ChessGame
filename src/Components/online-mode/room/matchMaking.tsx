@@ -10,7 +10,7 @@ export function Matchmaking({ playerId }: { playerId: string }) {
   const handleSearch = async () => {
     if (!playerId) return console.error("No player id found");
     setMatchMaking(true);
-    const result = await joinQueue(playerId);
+    const result = await joinQueue();
 
     if (!result.success) console.error(result.error);
     return result;

@@ -41,7 +41,7 @@ export async function QuickStats({ userProfile }: { userProfile: UserStats }) {
           <h3 className="text-lg font-semibold">Win Rate</h3>
         </div>
         <p className="text-3xl font-bold text-gray-800 dark:text-white max-sm:text-center">
-          {userProfile
+          {userProfile && userProfile.gamesPlayed > 0
             ? ((userProfile.wins / userProfile.gamesPlayed) * 100).toFixed(1) +
               "%"
             : "0%"}

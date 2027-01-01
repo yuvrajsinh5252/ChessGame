@@ -79,12 +79,12 @@ const ChatSidebar = ({
       addMessage(newMessage);
     };
 
-    const channel = pusherClient.subscribe(`${roomId}`);
+    const channel = pusherClient.subscribe(`private-chat-${roomId}`);
     channel.bind("chat", messageHandler);
 
     return () => {
       channel.unbind("chat", messageHandler);
-      pusherClient.unsubscribe(`${roomId}`);
+      pusherClient.unsubscribe(`private-chat-${roomId}`);
     };
   }, [
     roomId,
@@ -138,7 +138,7 @@ const ChatSidebar = ({
           onSubmit={(e) => {
             e.preventDefault();
             if (message.trim()) {
-              sendMessage(roomId, message, playerId, playerName);
+              sendMessage(roomId, message);
               setMessage("");
             }
           }}

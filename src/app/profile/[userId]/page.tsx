@@ -1,5 +1,3 @@
-"use server";
-
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import Image from "next/image";
@@ -141,8 +139,13 @@ export default async function Page(props: { params: Params }) {
             <div className="mt-4">
               <FriendRequestButton
                 targetUserId={userId}
-                initialStatus={
-                  friendship?.status as "PENDING" | "ACCEPTED" | null
+                initialStatus={friendship?.status ?? null}
+                initialDirection={
+                  friendship
+                    ? friendship.senderId === currentUserId
+                      ? "outgoing"
+                      : "incoming"
+                    : null
                 }
               />
             </div>

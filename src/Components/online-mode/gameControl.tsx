@@ -25,7 +25,7 @@ export function GameControl({
       <Button
         onClick={async () => {
           if (window.confirm("Are you sure you want to resign?")) {
-            await handlePlayerResign(roomId, playerId);
+            await handlePlayerResign(roomId);
             window.location.href = "/";
           }
         }}
@@ -36,7 +36,7 @@ export function GameControl({
         variant={"destructive"}
         onClick={async () => {
           if (window.confirm("Are you sure you want to leave the game?")) {
-            await handlePlayerResign(roomId, playerId);
+            await handlePlayerResign(roomId);
             window.location.href = "/";
           }
         }}
@@ -47,7 +47,7 @@ export function GameControl({
         disabled={drawRequest}
         onClick={() => {
           setDrawRequest(true);
-          handlePlayerDraw(roomId, playerId);
+          handlePlayerDraw(roomId);
         }}
       >
         {drawRequest ? "Request Sent" : "Draw"}

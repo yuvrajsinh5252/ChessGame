@@ -1,7 +1,8 @@
 "use server";
 
+import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { pusherServer } from "@/lib/pusher";
+import { pusherServer } from "@/lib/pusher-server";
 import { Board } from "@/store/useChessStore";
 import { GameState, winner } from "@/types/onlineChess";
 import { checkCastling } from "@/utils/castle";
@@ -11,24 +12,65 @@ import { isMovePossible } from "@/utils/possibleMove";
 import { promotePawn } from "@/utils/promotePawn";
 import { updateGameResults } from "./rating";
 
+function isValidCoord(pos: { row: number; col: number } | undefined): boolean {
+  return (
+    !!pos &&
+    Number.isInteger(pos.row) &&
+    Number.isInteger(pos.col) &&
+    pos.row >= 0 &&
+    pos.row <= 7 &&
+    pos.col >= 0 &&
+    pos.col <= 7
+  );
+}
+
 export async function handlePlayerMove(
   gameId: string,
   from: { row: number; col: number },
-  to: { row: number; col: number },
-  player: "white" | "black"
+  to: { row: number; col: number }
 ) {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) {
+    return "Unauthorized";
+  }
+
+  if (!gameId || typeof gameId !== "string") {
+    return "Error";
+  }
+
+  if (!isValidCoord(from) || !isValidCoord(to)) {
+    return "Error";
+  }
+
   try {
-    const game = await prisma.game.findUnique({ where: { roomId: gameId } });
+    const game = await prisma.game.findUnique({
+      where: { roomId: gameId },
+      include: { players: true },
+    });
     if (!game) throw new Error("Game not found");
 
-    if (player != game.currentPlayer) throw new Error("Not your turn");
+    if (game.winner && game.winner !== "none") {
+      throw new Error("Game already ended");
+    }
+
+    if (game.canPawnPromote && game.canPawnPromote !== "{}") {
+      throw new Error("Pawn promotion pending");
+    }
+
+    const playerRecord = game.players.find((p) => p.id === userId);
+    if (!playerRecord) throw new Error("Forbidden");
+
+    if (playerRecord.color !== game.currentPlayer) {
+      throw new Error("Not your turn");
+    }
 
     const board: Board = JSON.parse(game.board);
     const lastMove = game.lastMove ? JSON.parse(game.lastMove) : null;
     const rookMoved = JSON.parse(game.rookMoved);
     const kingCheckOrMoved = JSON.parse(game.kingCheckOrMoved);
     const eliminatedPieces = JSON.parse(game.eliminatedPiece);
-    const currentPlayer = game.currentPlayer;
+    const currentPlayer = game.currentPlayer as "white" | "black";
 
     const newBoard = board.map((row) => row.slice());
     const piece = newBoard[from.row][from.col];
@@ -89,7 +131,6 @@ export async function handlePlayerMove(
         newBoard[from.row][data.newRookCol] = data.rook;
       }
 
-      // Move the piece to the new position
       if (newBoard[to.row][to.col]) EliminatedPiece = newBoard[to.row][to.col];
       newBoard[to.row][to.col] = piece;
       newBoard[from.row][from.col] = null;
@@ -190,52 +231,19 @@ export async function handlePlayerMove(
       gameState.status = "promote";
     }
 
-    await pusherServer.trigger(`room-${gameId}`, "move", gameState);
-
     const res = isCheckMate(newBoard, newCurrentPlayer);
-    const winner = res === "noCheckMate" ? "none" : res;
+    const nextWinner = res === "noCheckMate" ? "none" : res;
 
-    if (winner !== "draw") {
-      await prisma.stats.updateMany({
-        data: {
-          draws: {
-            increment: 1,
-          },
-        },
-      });
-    }
-
-    const player1 = await prisma.player.findFirst({
+    // Atomically persist move only if game is still active and on the expected turn
+    const updated = await prisma.game.updateMany({
       where: {
-        gameId: gameId,
-        color: "white",
+        roomId: gameId,
+        OR: [{ winner: "none" }, { winner: null }],
+        currentPlayer: currentPlayer,
       },
-    });
-
-    const player2 = await prisma.player.findFirst({
-      where: {
-        gameId: gameId,
-        color: "black",
-      },
-    });
-
-    if (winner !== "none" && winner !== null && player1?.id && player2?.id) {
-      const isDraw = winner === "draw" || winner === "stalemate";
-      const winnerId =
-        winner === "white"
-          ? player2.id
-          : winner === "black"
-          ? player1.id
-          : null;
-
-      await updateGameResults(winnerId, player1.id, player2.id, isDraw, gameId);
-    }
-
-    await prisma.game.update({
-      where: { roomId: gameId },
       data: {
         board: JSON.stringify(newBoard),
-        winner: winner,
+        winner: nextWinner,
         currentPlayer: gameState.canPromotePawn
           ? currentPlayer
           : newCurrentPlayer,
@@ -250,8 +258,41 @@ export async function handlePlayerMove(
       },
     });
 
+    if (updated.count !== 1) {
+      return "Error";
+    }
+
+    if (nextWinner === "draw" || nextWinner === "stalemate") {
+      await prisma.stats.updateMany({
+        data: {
+          draws: {
+            increment: 1,
+          },
+        },
+      });
+    }
+
+    const player1 = game.players.find((p) => p.color === "white");
+    const player2 = game.players.find((p) => p.color === "black");
+
+    if (nextWinner !== "none" && player1?.id && player2?.id) {
+      const isDraw = nextWinner === "draw" || nextWinner === "stalemate";
+      // isCheckMate returns the checkmated king's color
+      const winnerId =
+        nextWinner === "white"
+          ? player2.id
+          : nextWinner === "black"
+          ? player1.id
+          : null;
+
+      await updateGameResults(winnerId, player1.id, player2.id, isDraw, gameId);
+    }
+
+    await pusherServer.trigger(`private-room-${gameId}`, "move", gameState);
+
     return "Move successful";
   } catch (error) {
+    console.error("Failed to handle move:", error);
     return "Error";
   }
 }

@@ -1,57 +1,53 @@
 "use server";
 
-import { pusherServer } from "@/lib/pusher";
+import { auth } from "@/auth";
+import { pusherServer } from "@/lib/pusher-server";
 import { prisma } from "../../prisma";
 
-export async function JoinGame({
-  roomId,
-  playerId,
-}: {
-  roomId: string;
-  playerId: string;
-}) {
+export async function JoinGame({ roomId }: { roomId: string }) {
+  const session = await auth();
+  const playerId = session?.user?.id;
+  if (!playerId) {
+    return "Error";
+  }
+
+  if (!roomId || typeof roomId !== "string") {
+    return "Error";
+  }
+
   try {
-    if (!roomId) throw new Error("Room ID is required");
+    await prisma.$transaction(async (tx) => {
+      const room = await tx.player.findMany({
+        where: {
+          gameId: roomId,
+        },
+      });
 
-    const room = await prisma.player.findMany({
-      where: {
-        gameId: roomId,
-      },
-    });
+      if (room.length === 0) throw new Error("Room not found");
+      if (room.length >= 2) throw new Error("Room is full");
 
-    if (room.length === 2) throw new Error("Room is full");
-    if (room.length === 0) throw new Error("Room not found");
-    if (room.length === 1) {
-      const existingPlayer = await prisma.player.findUnique({
+      const existingPlayer = await tx.player.findUnique({
         where: { id: playerId },
       });
 
       if (existingPlayer) throw new Error("Player already exists in a game");
 
-      await prisma.player.create({
+      await tx.player.create({
         data: {
           id: playerId,
           gameId: roomId,
           color: room[0].color === "white" ? "black" : "white",
         },
       });
+    });
 
-      await prisma.game.update({
-        where: { roomId: roomId },
-        data: {
-          players: {
-            connect: { id: playerId },
-          },
-        },
-      });
+    await pusherServer.trigger(`private-room-${roomId}`, "player-joined", {
+      message: "A new player has joined the room",
+    });
 
-      await pusherServer.trigger(`room-${roomId}`, "player-joined", {
-        message: "A new player has joined the room",
-      });
-
-      return { success: true };
-    }
+    return { success: true };
   } catch (error) {
+    console.error("Failed to join game:", error);
     return "Error";
   }
 }

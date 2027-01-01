@@ -48,12 +48,12 @@ function PageContent({ params }: PageProps) {
     if (!playerId || !roomId) return;
 
     const fetchPlayerColor = async () => {
-      let playerColor = await getPlayerColor(playerId);
+      let playerColor = await getPlayerColor(roomId);
       setColor(playerColor);
     };
 
     const fetchOpponentPlayerName = async () => {
-      let opponentPlayerName = await getOpponentPlayerName(roomId, playerId);
+      let opponentPlayerName = await getOpponentPlayerName(roomId);
       setOpponentName(opponentPlayerName);
     };
 

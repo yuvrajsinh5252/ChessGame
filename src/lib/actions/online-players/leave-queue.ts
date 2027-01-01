@@ -1,27 +1,26 @@
 "use server";
 
-import { pusherServer } from "@/lib/pusher";
+import { auth } from "@/auth";
+import { pusherServer } from "@/lib/pusher-server";
 import { redis } from "@/lib/redis";
 
 const QUEUE_KEY = "matchmaking_queue";
 
-export async function leaveQueue(queueId: string) {
+export async function leaveQueue() {
+  const session = await auth();
+  const queueId = session?.user?.id;
+  if (!queueId) {
+    return { success: false, error: "Unauthorized" };
+  }
+
   try {
     await redis.zrem(QUEUE_KEY, queueId);
-    await pusherServer.trigger("queue", "player-left", {
+    await pusherServer.trigger("private-queue", "player-left", {
       playerId: queueId,
     });
     return { success: true };
   } catch (error) {
-    return { success: false, error };
-  }
-}
-
-export async function ClearQueue() {
-  try {
-    await redis.del(QUEUE_KEY);
-    return { success: true };
-  } catch (error) {
-    return { success: false, error };
+    console.error("Failed to leave queue:", error);
+    return { success: false, error: "Failed to leave queue" };
   }
 }

@@ -26,7 +26,7 @@ export function FindingMatch({
 
   useEffect(() => {
     if (!playerId) return;
-    const channel = pusherClient.subscribe(`user-${playerId}`);
+    const channel = pusherClient.subscribe(`private-user-${playerId}`);
 
     const handleMatchFound = async (data: {
       player1: string;
@@ -35,9 +35,7 @@ export function FindingMatch({
     }) => {
       try {
         setIsLoading((prev) => ({ ...prev, enter: true }));
-        router.push(
-          `/online-multiplayer/room/${data.roomId}?playerId=${session.user?.name}`
-        );
+        router.push(`/online-multiplayer/room/${data.roomId}`);
         setMatchMaking(false);
       } catch (error) {
         console.error("Error creating game:", error);
@@ -55,6 +53,7 @@ export function FindingMatch({
     return () => {
       channel.unbind("match-found", handleMatchFound);
       channel.unbind("queue-timeout", handleQueueTimeout);
+      pusherClient.unsubscribe(`private-user-${playerId}`);
     };
   }, [playerId, router, session?.user?.name, setMatchMaking]);
 
@@ -79,7 +78,7 @@ export function FindingMatch({
       <Button
         onClick={() => {
           setMatchMaking(false);
-          leaveQueue(playerId);
+          leaveQueue();
         }}
         variant="outline"
         className="w-full h-12 mt-4 border-gray-300 dark:border-gray-600 hover:bg-red-50 dark:hover:bg-red-950 hover:text-red-600 dark:hover:text-red-400 transition-all duration-200"

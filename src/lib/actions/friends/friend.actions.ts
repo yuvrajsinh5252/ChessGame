@@ -49,46 +49,155 @@ export async function getFriends() {
   });
 }
 
+export async function getPendingFriendRequests() {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) {
+    throw new Error("Unauthorized");
+  }
+
+  const requests = await prisma.friendship.findMany({
+    where: {
+      receiverId: userId,
+      status: "PENDING",
+    },
+    include: {
+      sender: {
+        select: {
+          id: true,
+          name: true,
+          image: true,
+        },
+      },
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  return requests.map((req) => ({
+    id: req.sender.id,
+    name: req.sender.name,
+    image: req.sender.image,
+  }));
+}
+
 export async function handleFriendRequest(
   action: string,
   targetUserId: string
 ) {
   const session = await auth();
-  if (!session?.user?.id) {
+  const userId = session?.user?.id;
+  if (!userId) {
     throw new Error("Unauthorized");
+  }
+
+  if (!targetUserId || typeof targetUserId !== "string") {
+    throw new Error("Invalid target user");
+  }
+
+  if (targetUserId === userId) {
+    throw new Error("Cannot add or remove yourself as a friend");
   }
 
   const existingFriendship = await prisma.friendship.findFirst({
     where: {
       OR: [
         {
-          senderId: session.user.id,
+          senderId: userId,
           receiverId: targetUserId,
         },
         {
           senderId: targetUserId,
-          receiverId: session.user.id,
+          receiverId: userId,
         },
       ],
     },
   });
 
   switch (action) {
-    case "add-friend":
+    case "add-friend": {
       if (existingFriendship) {
-        throw new Error("Already friends");
+        if (existingFriendship.status === "ACCEPTED") {
+          throw new Error("Already friends");
+        }
+        if (existingFriendship.status === "PENDING") {
+          throw new Error("Friend request already pending");
+        }
+        await prisma.friendship.update({
+          where: { id: existingFriendship.id },
+          data: {
+            senderId: userId,
+            receiverId: targetUserId,
+            status: "PENDING",
+          },
+        });
+        break;
       }
+
+      const targetUser = await prisma.user.findUnique({
+        where: { id: targetUserId },
+        select: { id: true },
+      });
+      if (!targetUser) {
+        throw new Error("User not found");
+      }
+
       await prisma.friendship.create({
         data: {
-          senderId: session.user.id,
+          senderId: userId,
           receiverId: targetUserId,
-          status: "ACCEPTED",
+          status: "PENDING",
         },
       });
       break;
+    }
+
+    case "accept-friend": {
+      if (
+        !existingFriendship ||
+        existingFriendship.status !== "PENDING" ||
+        existingFriendship.receiverId !== userId
+      ) {
+        throw new Error("No incoming friend request found");
+      }
+      await prisma.friendship.update({
+        where: { id: existingFriendship.id },
+        data: { status: "ACCEPTED" },
+      });
+      break;
+    }
+
+    case "decline-friend": {
+      if (
+        !existingFriendship ||
+        existingFriendship.status !== "PENDING" ||
+        existingFriendship.receiverId !== userId
+      ) {
+        throw new Error("No incoming friend request found");
+      }
+      await prisma.friendship.delete({
+        where: { id: existingFriendship.id },
+      });
+      break;
+    }
+
+    case "cancel-request": {
+      if (
+        !existingFriendship ||
+        existingFriendship.status !== "PENDING" ||
+        existingFriendship.senderId !== userId
+      ) {
+        throw new Error("No outgoing friend request found");
+      }
+      await prisma.friendship.delete({
+        where: { id: existingFriendship.id },
+      });
+      break;
+    }
 
     case "remove-friend":
-      if (!existingFriendship) {
+      if (!existingFriendship || existingFriendship.status !== "ACCEPTED") {
         throw new Error("Friendship does not exist");
       }
       await prisma.friendship.delete({
@@ -100,6 +209,6 @@ export async function handleFriendRequest(
       throw new Error("Invalid action");
   }
 
-  revalidatePath("/profile/[userId]");
+  revalidatePath("/profile/[userId]", "page");
   revalidatePath("/");
 }

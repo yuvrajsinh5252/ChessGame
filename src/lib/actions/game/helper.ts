@@ -1,56 +1,141 @@
 "use server";
 
+import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { pusherServer } from "@/lib/pusher";
+import { pusherServer } from "@/lib/pusher-server";
 import { Board } from "@/store/useChessStore";
 import { GameState, winner } from "@/types/onlineChess";
 import { isKingInCheck } from "@/utils/kingCheck";
 import { updateGameResults } from "./rating";
 
-//  This function is used to get the game state from the database
+const ALLOWED_PROMOTION_PIECES = new Set(["Q", "R", "B", "N"]);
+
+// This function is used to get the game state from the database
 export async function getGameState(gameId: string) {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) throw new Error("Unauthorized");
+
+  if (!gameId || typeof gameId !== "string") {
+    throw new Error("Invalid game ID");
+  }
+
   const game = await prisma.game.findUnique({ where: { roomId: gameId } });
+  if (!game) throw new Error("Game not found");
+
   const players = await prisma.player.findMany({
     where: { gameId },
   });
 
-  if (!game) throw new Error("Game not found");
+  if (!players.some((p) => p.id === userId)) {
+    throw new Error("Forbidden");
+  }
 
   return { gameState: game, players };
 }
 
-export async function getPlayerColor(playerId: string) {
-  const player = await prisma.player.findUnique({ where: { id: playerId } });
-  return player?.color as "white" | "black" | null;
+export async function getPlayerColor(gameId?: string) {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) throw new Error("Unauthorized");
+
+  const player = await prisma.player.findUnique({ where: { id: userId } });
+  if (!player) return null;
+  if (gameId && player.gameId !== gameId) return null;
+
+  return player.color as "white" | "black";
 }
 
-export async function getOpponentPlayerName(gameId: string, playerId: string) {
+export async function getOpponentPlayerName(gameId: string) {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) throw new Error("Unauthorized");
+
+  if (!gameId || typeof gameId !== "string") {
+    throw new Error("Invalid game ID");
+  }
+
   const players = await prisma.player.findMany({
-    where: { gameId, NOT: { id: playerId } },
+    where: { gameId },
   });
+
+  if (!players.some((p) => p.id === userId)) {
+    throw new Error("Forbidden");
+  }
+
+  const opponentPlayer = players.find((p) => p.id !== userId);
+  if (!opponentPlayer) return "Opponent";
 
   const opponent = await prisma.user.findUnique({
-    where: { id: players[0].id },
+    where: { id: opponentPlayer.id },
+    select: { name: true },
   });
 
-  return opponent?.name!;
+  return opponent?.name || "Opponent";
 }
 
 export async function serverPawnPromote(
   gameId: string,
   { row, col, piece }: { row: number; col: number; piece: string }
 ) {
-  const game = await prisma.game.findUnique({ where: { roomId: gameId } });
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) throw new Error("Unauthorized");
+
+  if (!gameId || typeof gameId !== "string") {
+    throw new Error("Invalid game ID");
+  }
+
+  if (!ALLOWED_PROMOTION_PIECES.has(piece)) {
+    throw new Error("Invalid promotion piece");
+  }
+
+  if (
+    !Number.isInteger(row) ||
+    !Number.isInteger(col) ||
+    row < 0 ||
+    row > 7 ||
+    col < 0 ||
+    col > 7
+  ) {
+    throw new Error("Invalid promotion coordinates");
+  }
+
+  const game = await prisma.game.findUnique({
+    where: { roomId: gameId },
+    include: { players: true },
+  });
   if (!game) throw new Error("Game not found");
+
+  if (game.winner && game.winner !== "none") {
+    throw new Error("Game already ended");
+  }
+
+  const caller = game.players.find((p) => p.id === userId);
+  if (!caller || caller.color !== game.currentPlayer) {
+    throw new Error("Forbidden");
+  }
+
+  const pendingPromotion = game.canPawnPromote
+    ? (JSON.parse(game.canPawnPromote) as { row?: number; col?: number })
+    : null;
+
+  if (
+    !pendingPromotion ||
+    pendingPromotion.row !== row ||
+    pendingPromotion.col !== col
+  ) {
+    throw new Error("No matching pawn promotion pending");
+  }
 
   const board: Board = JSON.parse(game.board);
   const lastMove = game.lastMove ? JSON.parse(game.lastMove) : null;
   const rookMoved = JSON.parse(game.rookMoved);
   const kingCheckOrMoved = JSON.parse(game.kingCheckOrMoved);
   const eliminatedPieces = JSON.parse(game.eliminatedPiece);
-  const currentPlayer = game.currentPlayer;
+  const currentPlayer = game.currentPlayer as "white" | "black";
 
-  const newBoard = board.map((row) => [...row]);
+  const newBoard = board.map((r) => [...r]);
   newBoard[row][col] = currentPlayer === "black" ? piece.toLowerCase() : piece;
 
   const gameState: GameState = {
@@ -74,8 +159,13 @@ export async function serverPawnPromote(
     movingPiece: null,
   };
 
-  await prisma.game.update({
-    where: { roomId: gameId },
+  const updated = await prisma.game.updateMany({
+    where: {
+      roomId: gameId,
+      OR: [{ winner: "none" }, { winner: null }],
+      currentPlayer,
+      canPawnPromote: game.canPawnPromote,
+    },
     data: {
       currentPlayer: currentPlayer === "white" ? "black" : "white",
       board: JSON.stringify(newBoard),
@@ -84,12 +174,24 @@ export async function serverPawnPromote(
     },
   });
 
-  await pusherServer.trigger(`room-${gameId}`, "promote", gameState);
+  if (updated.count !== 1) {
+    throw new Error("Promotion conflict");
+  }
+
+  await pusherServer.trigger(`private-room-${gameId}`, "promote", gameState);
 
   return "Pawn promoted successfully";
 }
 
-export async function handlePlayerResign(gameId: string, playerId: string) {
+export async function handlePlayerResign(gameId: string) {
+  const session = await auth();
+  const playerId = session?.user?.id;
+  if (!playerId) throw new Error("Unauthorized");
+
+  if (!gameId || typeof gameId !== "string") {
+    throw new Error("Invalid game ID");
+  }
+
   const game = await prisma.game.findUnique({
     where: { roomId: gameId },
     include: { players: true },
@@ -99,7 +201,21 @@ export async function handlePlayerResign(gameId: string, playerId: string) {
   const resigningPlayer = game.players.find((p) => p.id === playerId);
   const winningPlayer = game.players.find((p) => p.id !== playerId);
 
-  if (!resigningPlayer || !winningPlayer) throw new Error("Players not found");
+  if (!resigningPlayer || !winningPlayer) throw new Error("Forbidden");
+
+  const claimed = await prisma.game.updateMany({
+    where: {
+      roomId: gameId,
+      OR: [{ winner: "none" }, { winner: null }],
+    },
+    data: {
+      winner: winningPlayer.color,
+    },
+  });
+
+  if (claimed.count !== 1) {
+    throw new Error("Game already ended");
+  }
 
   await updateGameResults(
     winningPlayer.id,
@@ -109,14 +225,7 @@ export async function handlePlayerResign(gameId: string, playerId: string) {
     gameId
   );
 
-  await prisma.game.update({
-    where: { roomId: gameId },
-    data: {
-      winner: winningPlayer.color,
-    },
-  });
-
-  await pusherServer.trigger(`room-${gameId}`, "resign", {
+  await pusherServer.trigger(`private-room-${gameId}`, "resign", {
     winner: winningPlayer.color,
     status: "resigned",
   });
@@ -125,14 +234,35 @@ export async function handlePlayerResign(gameId: string, playerId: string) {
 }
 
 export async function deleteGame(gameId: string) {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) return "Unauthorized";
+
+  if (!gameId || typeof gameId !== "string") return "Error";
+
   try {
-    const game = await prisma.game.findUnique({ where: { roomId: gameId } });
+    const game = await prisma.game.findUnique({
+      where: { roomId: gameId },
+      include: { players: true },
+    });
     if (!game) throw new Error("Game not found");
 
-    await prisma.player.deleteMany({ where: { gameId } });
-    await prisma.game.delete({ where: { roomId: gameId } });
+    const isParticipant = game.players.some((p) => p.id === userId);
+    if (!isParticipant) return "Forbidden";
+
+    const isFinished = !!game.winner && game.winner !== "none";
+    const isWaitingRoom = game.players.length <= 1;
+    if (!isFinished && !isWaitingRoom) {
+      return "Error";
+    }
+
+    await prisma.$transaction([
+      prisma.player.deleteMany({ where: { gameId } }),
+      prisma.game.delete({ where: { roomId: gameId } }),
+    ]);
     return "Game deleted";
   } catch (error) {
+    console.error("Failed to delete game:", error);
     return "Error";
   }
 }

@@ -1,5 +1,6 @@
 import { GameModeCard } from "@/Components/common/gameCard";
 import Image from "next/image";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { generatePageSEO } from "@/lib/seo";
 
@@ -80,6 +81,15 @@ export default function Page() {
               )
             )}
           </div>
+
+          <footer className="mt-16 pb-8 flex items-center justify-center gap-6 text-xs text-slate-500 dark:text-blue-100/60">
+            <Link href="/privacy" className="hover:underline">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:underline">
+              Terms of Service
+            </Link>
+          </footer>
         </div>
       </div>
     </div>

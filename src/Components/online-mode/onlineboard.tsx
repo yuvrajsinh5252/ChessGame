@@ -41,7 +41,7 @@ export function OnlineBoard({
     const fetchGameState = async () => {
       try {
         const data = await getGameState(roomId);
-        const playerColour = await getPlayerColor(playerId);
+        const playerColour = await getPlayerColor(roomId);
         if (playerColour) setPlayerColor(playerColour);
 
         const recievedGameState: GameState = {
@@ -84,7 +84,7 @@ export function OnlineBoard({
 
     fetchGameState();
 
-    const channel = pusherClient.subscribe(`room-${roomId}`);
+    const channel = pusherClient.subscribe(`private-room-${roomId}`);
     channel.bind("move", (data: GameState) => updateGameState(data));
     channel.bind("promote", (data: GameState) => updateGameState(data));
     channel.bind("resign", (data: { winner: winner; status: "resigned" }) =>
@@ -111,7 +111,7 @@ export function OnlineBoard({
 
     return () => {
       channel.unbind_all();
-      pusherClient.unsubscribe(`room-${roomId}`);
+      pusherClient.unsubscribe(`private-room-${roomId}`);
     };
   }, [
     roomId,
@@ -123,7 +123,7 @@ export function OnlineBoard({
   ]);
 
   useEffect(() => {
-    const newChnanel = pusherClient.subscribe(`room-${playerId}`);
+    const newChnanel = pusherClient.subscribe(`private-user-${playerId}`);
     newChnanel.bind("draw", () => {
       const currentPlayers = useOnlineChessStore.getState().players;
       const newPlayers: Player[] = currentPlayers.map((player) =>
@@ -135,7 +135,7 @@ export function OnlineBoard({
 
     return () => {
       newChnanel.unbind("draw");
-      pusherClient.unsubscribe(`room-${playerId}`);
+      pusherClient.unsubscribe(`private-user-${playerId}`);
     };
   }, [pusherClient, updatePlayersState]);
 
@@ -157,8 +157,7 @@ export function OnlineBoard({
     handlePlayerMove(
       roomId,
       { row: fromRow, col: fromCol },
-      { row: toRow, col: toCol },
-      playerColor!
+      { row: toRow, col: toCol }
     ).then((res) => {
       if (res !== "Move successful") updateGameState(OriginalGameState);
     });
@@ -208,12 +207,10 @@ export function OnlineBoard({
       movePiece(selectedPiece.row, selectedPiece.col, row, col, false);
       setSelectedPiece(null);
 
-      const res = await handlePlayerMove(
-        roomId,
-        selectedPiece,
-        { row, col },
-        playerColor!
-      );
+      const res = await handlePlayerMove(roomId, selectedPiece, {
+        row,
+        col,
+      });
 
       if (res !== "Move successful") updateGameState(OriginalGameState);
     } else handlePieceClick(row, col);

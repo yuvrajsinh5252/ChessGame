@@ -43,18 +43,16 @@ export default function Room() {
   useEffect(() => {
     if (!roomid || !playerId) return;
 
-    const channel = pusherClient.subscribe(`room-${roomid}`);
+    const channel = pusherClient.subscribe(`private-room-${roomid}`);
     channel.bind("player-joined", () => {
       setIsLoading((prev) => ({ ...prev, enter: true }));
       setRoomChatId(roomid);
-      router.push(
-        `/online-multiplayer/room/${roomid}?playerId=${session.user?.name}`
-      );
+      router.push(`/online-multiplayer/room/${roomid}`);
     });
 
     return () => {
       channel.unbind_all();
-      pusherClient.unsubscribe(`room-${roomid}`);
+      pusherClient.unsubscribe(`private-room-${roomid}`);
     };
   }, [roomid, playerId, router, setRoomChatId]);
 
@@ -66,7 +64,7 @@ export default function Room() {
       }
 
       try {
-        const game = await CheckGame(playerId);
+        const game = await CheckGame();
 
         if (game && game.roomId && (game.winner == "none" || !game.winner)) {
           setRoomChatId(game.roomId);
@@ -92,11 +90,7 @@ export default function Room() {
               You are already in a game
             </span>
             <Button
-              onClick={() =>
-                router.push(
-                  `/online-multiplayer/room/${roomid}?playerId=${playerId}`
-                )
-              }
+              onClick={() => router.push(`/online-multiplayer/room/${roomid}`)}
               className="w-full h-12 font-medium rounded-lg transition-all duration-200"
             >
               Go to Game
@@ -146,7 +140,7 @@ export default function Room() {
   const createRoom = async () => {
     try {
       setIsLoading((prev) => ({ ...prev, create: true }));
-      const data = await CreateRoom(playerId!);
+      const data = await CreateRoom();
       const roomId = data.roomId;
 
       if (roomId) {
@@ -169,7 +163,7 @@ export default function Room() {
 
     try {
       setIsLoading((prev) => ({ ...prev, join: true }));
-      const data = await JoinGame({ roomId, playerId: playerId! });
+      const data = await JoinGame({ roomId });
       if (data === "Error") {
         alert("Room not found, full, or you are already in a room");
         setRoomid("Error");
@@ -178,7 +172,7 @@ export default function Room() {
 
       setRoomChatId(roomId);
       setIsLoading((prev) => ({ ...prev, enter: true }));
-      router.push(`/online-multiplayer/room/${roomId}?playerId=${playerId}`);
+      router.push(`/online-multiplayer/room/${roomId}`);
     } catch (error) {
       alert("Failed to join room");
     } finally {

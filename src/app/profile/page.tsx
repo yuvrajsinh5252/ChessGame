@@ -5,6 +5,7 @@ import { QuickStats } from "@/Components/profile/quickStats";
 import Image from "next/image";
 import { Trophy } from "lucide-react";
 import { AchievementsList } from "@/Components/profile/achievements";
+import { LinkedAccounts } from "@/Components/profile/linked-accounts";
 import type { Metadata } from "next";
 import { generatePageSEO } from "@/lib/seo";
 
@@ -38,6 +39,11 @@ async function getUserProfile(email: string, playerId: string) {
     where: { email },
     include: {
       userStats: true,
+      accounts: {
+        select: {
+          provider: true,
+        },
+      },
     },
   });
 
@@ -82,7 +88,7 @@ export default async function Page() {
             </div>
           </div>
           <Image
-            src={userProfile.image!}
+            src={userProfile.image || "/logo.png"}
             alt="User Avatar"
             width={128}
             height={128}
@@ -99,6 +105,9 @@ export default async function Page() {
 
         <QuickStats userProfile={userProfile.userStats!} />
         <div className="flex gap-8 flex-col">
+          <LinkedAccounts
+            connectedProviders={userProfile.accounts.map((a) => a.provider)}
+          />
           <MatchHistoryCard matchHistory={matchHistory} />
 
           <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">

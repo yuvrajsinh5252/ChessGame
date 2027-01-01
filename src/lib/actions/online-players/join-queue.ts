@@ -1,15 +1,22 @@
 "use server";
 
-import { pusherServer } from "@/lib/pusher";
+import { auth } from "@/auth";
+import { createGame } from "@/lib/game-db";
+import { pusherServer } from "@/lib/pusher-server";
 import { redis } from "@/lib/redis";
-import { createGame } from "../room/crud-game";
 
 const QUEUE_KEY = "matchmaking_queue";
 
-export async function joinQueue(queueId: string) {
+export async function joinQueue() {
+  const session = await auth();
+  const queueId = session?.user?.id;
+  if (!queueId) {
+    return { success: false, error: "Unauthorized" };
+  }
+
   try {
     const existing = await redis.zscore(QUEUE_KEY, queueId);
-    if (existing) {
+    if (existing !== null) {
       return { success: false, error: "Already in queue" };
     }
 
@@ -19,29 +26,31 @@ export async function joinQueue(queueId: string) {
     });
 
     const queueMembers = await redis.zrange(QUEUE_KEY, 0, -1);
-    const availableOpponents = queueMembers.filter((id) => id !== queueId);
+    const availableOpponents = queueMembers
+      .map(String)
+      .filter((id) => id !== queueId);
 
     if (availableOpponents.length > 0) {
-      const opponent = String(
+      const opponent =
         availableOpponents[
           Math.floor(Math.random() * availableOpponents.length)
-        ]
-      );
+        ];
 
-      const multi = redis.multi();
-      multi.zrem(QUEUE_KEY, queueId, opponent);
-      const result = await multi.exec();
+      // Atomically claim the opponent first so two players cannot match the same opponent
+      const removedOpponent = await redis.zrem(QUEUE_KEY, opponent);
+      if (removedOpponent === 1) {
+        await redis.zrem(QUEUE_KEY, queueId);
 
-      if (result) {
         let game;
         try {
           game = await createGame(queueId, opponent);
         } catch (error) {
-          return { success: false, error };
+          console.error("Failed to create matched game:", error);
+          return { success: false, error: "Failed to create game" };
         }
 
         await pusherServer.trigger(
-          [`user-${queueId}`, `user-${opponent}`],
+          [`private-user-${queueId}`, `private-user-${opponent}`],
           "match-found",
           {
             player1: queueId,
@@ -56,7 +65,8 @@ export async function joinQueue(queueId: string) {
 
     return { success: true, matched: false };
   } catch (error) {
+    console.error("Failed to join queue:", error);
     await redis.zrem(QUEUE_KEY, queueId);
-    return { success: false, error };
+    return { success: false, error: "Failed to join queue" };
   }
 }
