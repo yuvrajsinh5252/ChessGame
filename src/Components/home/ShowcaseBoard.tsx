@@ -192,13 +192,20 @@ export function ShowcaseBoard() {
 
   useEffect(() => {
     if (!playing) return;
-    // Pause longer on the final checkmate position so viewers can see the finish
+    // Pause longer on the final checkmate position, then rotate to the next trap
     const delay = isMate ? 3200 : step === 0 ? 900 : 1250;
     const timer = window.setTimeout(() => {
-      setStep((prev) => (prev >= trap.moves.length ? 0 : prev + 1));
+      if (step >= trap.moves.length) {
+        const currentIndex = TRAPS.findIndex((t) => t.id === trap.id);
+        const nextTrap = TRAPS[(currentIndex + 1) % TRAPS.length];
+        setTrapId(nextTrap.id);
+        setStep(nextTrap.startStep);
+      } else {
+        setStep((prev) => prev + 1);
+      }
     }, delay);
     return () => window.clearTimeout(timer);
-  }, [playing, step, isMate, trap.moves.length]);
+  }, [playing, step, isMate, trap.id, trap.moves.length]);
 
   const pieces = useMemo(
     () => computePiecesAtStep(trap.moves, step),
@@ -239,7 +246,10 @@ export function ShowcaseBoard() {
           })}
         </div>
         {isMate ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-sm bg-surface-2 px-2 py-0.5 text-xs font-medium text-foreground animate-fade-in">
+          <span
+            key={`${trap.id}-mate`}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-sm bg-surface-2 px-2 py-0.5 text-xs font-medium text-foreground animate-fade-in"
+          >
             <span
               aria-hidden="true"
               className="h-2 w-2 rounded-full bg-[#C03939]"
@@ -251,7 +261,10 @@ export function ShowcaseBoard() {
             </span>
           </span>
         ) : (
-          <span className="hidden sm:inline font-mono text-xs tabular-nums text-ink-3 shrink-0">
+          <span
+            key={trap.result}
+            className="hidden sm:inline font-mono text-xs tabular-nums text-ink-3 shrink-0 animate-fade-in"
+          >
             {trap.result}
           </span>
         )}
