@@ -8,6 +8,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: PrismaAdapter(prisma),
   trustHost: true,
   providers: [GitHub, Google],
+  pages: {
+    signIn: "/signin",
+    error: "/signin",
+  },
   callbacks: {
     signIn: ({ account, profile }) => {
       if (account?.provider === "google") {
