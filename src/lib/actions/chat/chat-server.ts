@@ -6,7 +6,11 @@ import { pusherServer } from "@/lib/pusher-server";
 
 const MAX_MESSAGE_LENGTH = 500;
 
-export async function sendMessage(roomId: string, message: string) {
+export async function sendMessage(
+  roomId: string,
+  message: string,
+  clientId?: string
+) {
   const session = await auth();
   const playerId = session?.user?.id;
   if (!playerId) {
@@ -51,6 +55,7 @@ export async function sendMessage(roomId: string, message: string) {
       playerId,
       name: playerName,
       id: chatMessage.id,
+      clientId: typeof clientId === "string" ? clientId.slice(0, 80) : undefined,
       timestamp: chatMessage.createdAt,
     });
 

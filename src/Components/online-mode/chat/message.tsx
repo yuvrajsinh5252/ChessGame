@@ -15,13 +15,13 @@ export function ChatMessage({
 
   return (
     <div className="flex flex-col gap-2">
-      {sortedMessages.map((message, key) => {
+      {sortedMessages.map((message, index) => {
         const isSelf = playerId === message.user;
-        const prev = key > 0 ? sortedMessages[key - 1] : null;
+        const prev = index > 0 ? sortedMessages[index - 1] : null;
         const showSender = !isSelf && (!prev || prev.user !== message.user);
         return (
           <div
-            key={key}
+            key={message.clientId || message.id}
             className={`flex flex-col gap-1 ${
               isSelf ? "items-end" : "items-start"
             }`}

@@ -15,6 +15,7 @@ import { Promote } from "@/Components/online-mode/promote";
 import { GameControl } from "@/Components/online-mode/gameControl";
 import { DrawRequest } from "@/Components/online-mode/drawRequest";
 import ChatSidebar from "@/Components/online-mode/chat/chatBar";
+import { useRoomChat } from "@/Components/online-mode/chat/useRoomChat";
 import { useSession } from "next-auth/react";
 
 interface PageProps {
@@ -31,6 +32,8 @@ function PageContent({ params }: PageProps) {
   const { data: session, status } = useSession();
   const playerId = session?.user?.id;
   const playerName = session?.user?.name;
+
+  useRoomChat(roomId, playerId);
 
   useEffect(() => {
     async function fetchRoomId() {
@@ -69,15 +72,15 @@ function PageContent({ params }: PageProps) {
   }
 
   return (
-    <main className="h-svh pt-[76px] flex items-center justify-center overflow-hidden">
+    <main className="min-h-svh lg:h-svh pt-[76px] flex items-center justify-center lg:overflow-hidden">
       <MaxWidthWrapper className="py-4">
         <Promote playerColor={color} roomId={roomId} />
         <Winner />
         <DrawRequest roomId={roomId} playerId={playerId} />
 
-        <div className="flex flex-col lg:flex-row items-center lg:items-center justify-center gap-6">
-          {/* Board column */}
-          <div className="flex flex-col items-center gap-3 w-[min(92vw,calc(100svh-19.5rem))] max-w-[560px]">
+        <div className="mx-auto grid w-fit grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] items-stretch gap-x-6 gap-y-3">
+          {/* Board column (top player bar + board + bottom player bar) */}
+          <div className="flex flex-col items-center gap-3 w-[min(calc(100vw-2.5rem),calc(100svh-19.5rem))] max-w-[560px]">
             {color === "white" ? (
               <>
                 <Black playerName={opponentName || "Opponent"} />
@@ -91,17 +94,22 @@ function PageContent({ params }: PageProps) {
                 <Black playerName={playerName} />
               </>
             )}
-            <div className="w-full pt-0.5">
-              <GameControl roomId={roomId} playerId={playerId} />
-            </div>
           </div>
 
-          {/* Docked desktop chat sidebar */}
-          <ChatSidebar
-            roomId={roomId}
-            playerId={playerId}
-            playerName={playerName}
-          />
+          {/* Desktop chat matched exactly to top-bar-to-bottom-bar height */}
+          <div className="hidden lg:block relative min-h-0">
+            <ChatSidebar
+              roomId={roomId}
+              playerId={playerId}
+              playerName={playerName}
+              className="absolute inset-0"
+            />
+          </div>
+
+          {/* Controls aligned cleanly below the bottom player bar */}
+          <div className="w-[min(calc(100vw-2.5rem),calc(100svh-19.5rem))] max-w-[560px] pt-0.5">
+            <GameControl roomId={roomId} playerId={playerId} />
+          </div>
         </div>
       </MaxWidthWrapper>
     </main>
