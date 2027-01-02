@@ -217,25 +217,30 @@ export async function handlePlayerMove(
         to.col,
         currentPlayer
       ),
-      winner:
-        isCheckMate(newBoard, newCurrentPlayer) === "noCheckMate"
-          ? "none"
-          : (isCheckMate(newBoard, newCurrentPlayer) as winner),
+      winner: "none",
       movingPiece: null,
     };
+
+    const res = isCheckMate(newBoard, newCurrentPlayer);
+    // isCheckMate returns the checkmated king's color; normalize winner to the winning color
+    const nextWinner: winner =
+      res === "white"
+        ? "black"
+        : res === "black"
+        ? "white"
+        : res === "noCheckMate"
+        ? "none"
+        : res;
 
     if (gameState.canPromotePawn) {
       gameState.currentPlayer = currentPlayer;
       gameState.status = "promote";
       gameState.winner = "none";
+    } else {
+      gameState.winner = nextWinner;
     }
 
-    const res = isCheckMate(newBoard, newCurrentPlayer);
-    const nextWinner = gameState.canPromotePawn
-      ? "none"
-      : res === "noCheckMate"
-      ? "none"
-      : res;
+    const finalWinner: winner = gameState.canPromotePawn ? "none" : nextWinner;
 
     // Atomically persist move only if game is still active and on the expected turn
     const updated = await prisma.game.updateMany({
@@ -246,7 +251,7 @@ export async function handlePlayerMove(
       },
       data: {
         board: JSON.stringify(newBoard),
-        winner: nextWinner,
+        winner: finalWinner,
         currentPlayer: gameState.canPromotePawn
           ? currentPlayer
           : newCurrentPlayer,
@@ -265,7 +270,7 @@ export async function handlePlayerMove(
       return "Error";
     }
 
-    if (nextWinner === "draw" || nextWinner === "stalemate") {
+    if (finalWinner === "draw" || finalWinner === "stalemate") {
       await prisma.stats.updateMany({
         data: {
           draws: {
@@ -278,14 +283,13 @@ export async function handlePlayerMove(
     const player1 = game.players.find((p) => p.color === "white");
     const player2 = game.players.find((p) => p.color === "black");
 
-    if (nextWinner !== "none" && player1?.id && player2?.id) {
-      const isDraw = nextWinner === "draw" || nextWinner === "stalemate";
-      // isCheckMate returns the checkmated king's color
+    if (finalWinner !== "none" && player1?.id && player2?.id) {
+      const isDraw = finalWinner === "draw" || finalWinner === "stalemate";
       const winnerId =
-        nextWinner === "white"
-          ? player2.id
-          : nextWinner === "black"
+        finalWinner === "white"
           ? player1.id
+          : finalWinner === "black"
+          ? player2.id
           : null;
 
       await updateGameResults(winnerId, player1.id, player2.id, isDraw, gameId);

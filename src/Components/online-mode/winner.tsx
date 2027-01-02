@@ -42,15 +42,15 @@ export const Winner = () => {
   const isDraw = winner === "draw" || winner === "stalemate";
   const resultLabel =
     gameState?.status === "resigned"
-      ? `${winner === "black" ? "White" : "Black"} wins by resignation`
-      : winner === "black"
+      ? `${winner === "white" ? "White" : "Black"} wins by resignation`
+      : winner === "white"
       ? "White wins"
       : winner === "draw"
       ? "Drawn game"
       : winner === "stalemate"
       ? "Stalemate"
       : "Black wins";
-  const score = isDraw ? "½ – ½" : winner === "black" ? "0 – 1" : "1 – 0";
+  const score = isDraw ? "½ – ½" : winner === "white" ? "1 – 0" : "0 – 1";
 
   return (
     <Dialog open={true}>

@@ -140,9 +140,15 @@ export async function serverPawnPromote(
 
   const nextPlayer = currentPlayer === "white" ? "black" : "white";
   const checkMateResult = isCheckMate(newBoard, nextPlayer);
-  const nextWinner = (
-    checkMateResult === "noCheckMate" ? "none" : checkMateResult
-  ) as winner;
+  // isCheckMate returns the checkmated king's color; normalize winner to the winning color
+  const nextWinner: winner =
+    checkMateResult === "white"
+      ? "black"
+      : checkMateResult === "black"
+      ? "white"
+      : checkMateResult === "noCheckMate"
+      ? "none"
+      : checkMateResult;
 
   const gameState: GameState = {
     board: newBoard,
@@ -189,9 +195,9 @@ export async function serverPawnPromote(
       const isDraw = nextWinner === "draw" || nextWinner === "stalemate";
       const winnerId =
         nextWinner === "white"
-          ? player2.id
-          : nextWinner === "black"
           ? player1.id
+          : nextWinner === "black"
+          ? player2.id
           : null;
       await updateGameResults(winnerId, player1.id, player2.id, isDraw, gameId);
     }
