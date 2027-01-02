@@ -1,9 +1,7 @@
 "use server";
 
 import { auth } from "@/auth";
-import { redis } from "@/lib/redis";
-
-const QUEUE_KEY = "matchmaking_queue";
+import { prisma } from "@/lib/prisma";
 
 export async function leaveQueue() {
   const session = await auth();
@@ -13,7 +11,9 @@ export async function leaveQueue() {
   }
 
   try {
-    await redis.zrem(QUEUE_KEY, queueId);
+    await prisma.matchmakingQueue.deleteMany({
+      where: { userId: queueId },
+    });
     return { success: true };
   } catch (error) {
     console.error("Failed to leave queue:", error);

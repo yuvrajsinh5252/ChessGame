@@ -59,6 +59,13 @@ model stats {
   currentOnline Int    @default(0)
 }
 
+model MatchmakingQueue {
+  userId   String   @id
+  joinedAt DateTime @default(now())
+
+  @@index([joinedAt])
+}
+
 model User {
   id                  String        @id @default(cuid())
   name                String?
