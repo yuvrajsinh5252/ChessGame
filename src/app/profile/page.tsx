@@ -130,7 +130,7 @@ export default async function Page() {
             <span className="text-xs font-medium text-ink-3">
               Elo rating
             </span>
-            <span className="font-mono text-3xl font-medium tabular-nums text-brand">
+            <span className="text-3xl font-semibold tabular-nums text-foreground">
               {userProfile.userStats?.rating || 1200}
             </span>
           </div>

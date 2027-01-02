@@ -168,7 +168,7 @@ export default async function Page(props: { params: Params }) {
             <span className="text-xs font-medium text-ink-3">
               Elo rating
             </span>
-            <span className="font-mono text-3xl font-medium tabular-nums text-brand">
+            <span className="text-3xl font-semibold tabular-nums text-foreground">
               {user.userStats?.rating || 1200}
             </span>
           </div>
@@ -178,8 +178,8 @@ export default async function Page(props: { params: Params }) {
 
         {mutualFriends && mutualFriends.length > 0 && (
           <section className="rounded-md border border-border bg-card p-6">
-            <h2 className="font-display text-xl font-semibold text-foreground mb-4">
-              Mutual Friends
+            <h2 className="text-lg font-semibold text-foreground mb-4">
+              Mutual friends
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {mutualFriends.map((item) => {

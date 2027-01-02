@@ -43,7 +43,7 @@ export function MatchHistoryCard({
             Match history
           </h2>
         </div>
-        <span className="font-mono text-xs tabular-nums text-ink-3">
+        <span className="text-xs tabular-nums text-ink-3">
           {matchHistory.length} {matchHistory.length === 1 ? "game" : "games"}
         </span>
       </div>
@@ -90,10 +90,10 @@ export function MatchHistoryCard({
                             : "border-brand/35 bg-brand/10 text-brand"
                         }`}
                       >
-                        {match.result}
+                        {isWin ? "Win" : isDraw ? "Draw" : "Loss"}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex items-center gap-2 text-xs text-ink-3 font-mono">
+                    <div className="mt-0.5 flex items-center gap-2 text-xs text-ink-3">
                       <span>as {match.playerColor}</span>
                       <span aria-hidden="true">·</span>
                       <span>
@@ -104,10 +104,10 @@ export function MatchHistoryCard({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  {match.result === "win" && (
+                  {isWin && (
                     <Trophy className="h-4 w-4 text-sage" strokeWidth={1.75} />
                   )}
-                  {match.result === "loss" && (
+                  {!isWin && !isDraw && (
                     <XCircle className="h-4 w-4 text-brand" strokeWidth={1.75} />
                   )}
                   {isDraw && (
