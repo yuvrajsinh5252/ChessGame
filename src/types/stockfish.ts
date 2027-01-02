@@ -28,15 +28,15 @@ export type Stockfish = {
 export const mapStockfishLevel = (level: number): number => {
   switch (level) {
     case 1:
-      return 3;
+      return 6;
     case 2:
-      return 5;
-    case 3:
       return 8;
-    case 4:
+    case 3:
       return 10;
-    case 5:
+    case 4:
       return 12;
+    case 5:
+      return 14;
     default:
       return 10;
   }

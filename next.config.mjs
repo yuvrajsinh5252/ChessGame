@@ -8,7 +8,7 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https://avatars.githubusercontent.com https://lh3.googleusercontent.com",
   "font-src 'self' data:",
   "media-src 'self'",
-  "connect-src 'self' https://*.pusher.com wss://*.pusher.com https://chess-api.com",
+  "connect-src 'self' https://*.pusher.com wss://*.pusher.com https://stockfish.online https://chess-api.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self' https://github.com https://accounts.google.com",

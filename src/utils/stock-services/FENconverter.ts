@@ -43,8 +43,8 @@ export function ConvertBoardToFEN(
   const player: string = computerColor === "white" ? "w" : "b";
   FEN += " " + player;
   FEN += " " + castlingAvailability(rookMoved, kingCheckOrMoved);
-  FEN += " " + enPassantPossibility(lastMove, computerColor, board);
-  FEN += " " + fiftyMoveRuleCounter * 2;
+  FEN += " " + enPassantPossibility(lastMove, board);
+  FEN += " " + fiftyMoveRuleCounter;
   FEN += " " + numberOfFullMoves;
 
   return FEN;
@@ -70,18 +70,19 @@ function castlingAvailability(
 
 function enPassantPossibility(
   lastMove: NullableLastMove,
-  playerColor: PieceColor,
   board: Board
 ): string {
   if (!lastMove) return "-";
 
-  const { fromRow, fromCol, toRow, toCol } = lastMove;
+  const { fromRow, toRow, toCol } = lastMove;
+  const movedPiece = board[toRow]?.[toCol];
 
-  if (board[fromRow][fromCol] !== playerColor + "P") return "-";
+  if (movedPiece !== "P" && movedPiece !== "p") return "-";
   if (Math.abs(fromRow - toRow) !== 2) return "-";
-  if (toCol === 0 || toCol === 7) return "-";
-  if (toRow === 2 && playerColor === "white") return String(toCol);
-  if (toRow === 5 && playerColor === "black") return String(toCol);
 
-  return "-";
+  const file = String.fromCharCode("a".charCodeAt(0) + toCol);
+  const epRow = (fromRow + toRow) / 2;
+  const rank = 8 - epRow;
+
+  return `${file}${rank}`;
 }
