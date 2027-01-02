@@ -6,3 +6,7 @@ bun.lockb
 .env*
 todo.txt
 *.tsbuildinfo
+.gemini
+.impeccable
+PRODUCT.md
+AGENTS.md
