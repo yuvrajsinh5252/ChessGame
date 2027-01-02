@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CircleX, MessageSquare } from "lucide-react";
+import { Suspense, useEffect, useState } from "react";
+import { MessageSquare, Send, X } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { Input } from "@/Components/ui/input";
 import useChatStore from "@/store/useChatStore";
 import { pusherClient } from "@/lib/pusher";
@@ -36,16 +37,14 @@ function Chat({ roomId }: { roomId: string }) {
   useEffect(() => {
     const fetchMessages = async () => {
       const messages = await getMessages(roomId);
-
-      const Message = messages.map((message) => ({
-        id: message.roomId,
-        user: message.userId,
-        name: message.userName,
-        content: message.content,
-        timestamp: message.createdAt,
+      const mapped = messages.map((msg) => ({
+        id: msg.roomId,
+        user: msg.userId,
+        name: msg.userName,
+        content: msg.content,
+        timestamp: msg.createdAt,
       }));
-
-      setMessages(Message);
+      setMessages(mapped);
     };
 
     fetchMessages();
@@ -64,19 +63,19 @@ function Chat({ roomId }: { roomId: string }) {
 
         if (!chatRoomId) setRoomId(roomId);
 
-        if (data.playerId !== playerId && isOpen) {
+        if (data.playerId !== playerId && !isOpen) {
           setMessageSeen([messageSeen[0] + 1, messages.length]);
 
-          toast(`New message`, {
+          toast("New message", {
             duration: 5000,
-            className: "flex justify-between",
             action: (
               <Button
-                className="sm:hidden"
+                className="lg:hidden"
                 variant="outline"
+                size="sm"
                 onClick={() => {
                   setMessageSeen([0, messages.length]);
-                  setIsOpen(false);
+                  setIsOpen(true);
                   toast.dismiss();
                 }}
               >
@@ -94,44 +93,54 @@ function Chat({ roomId }: { roomId: string }) {
       channel.unbind("chat");
       pusherClient.unsubscribe(`private-chat-${roomId}`);
     };
-  }, [pusherClient, roomId, addMessage, playerId, setIsOpen, setMessageSeen]);
+  }, [roomId, addMessage, playerId, setIsOpen, setMessageSeen]);
 
   if (!playerId || !playerName) return null;
 
   return (
-    <>
-      <div className="relative z-50 sm:hidden">
-        <Button
-          onClick={() => {
-            setIsOpen(!isOpen);
-            setMessageSeen([0, messages.length]);
-          }}
-          className="p-2 relative hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-          variant="ghost"
-        >
-          <MessageSquare className="h-6 w-6" />
-          {messageSeen[0] > 0 && (
-            <span className="absolute -top-1 -right-1 inline-flex items-center justify-center w-4 h-4 text-xs font-bold text-white bg-red-500 rounded-full">
-              {messageSeen[0]}
-            </span>
-          )}
-        </Button>
-        <div
-          className={`fixed bottom-0 left-1/2 transform -translate-x-1/2 ${
-            isOpen ? "-translate-y-20" : "translate-y-full" // Changed from translate-y-[120%] and max-sm:translate-y-[100%]
-          } bg-white dark:bg-gray-800 w-[340px] sm:w-[600px] shadow-xl rounded-lg transition-all duration-300 border border-gray-200 dark:border-gray-700 z-[60]`} // Added z-[60]
-        >
-          <div className="p-4 border-b dark:border-gray-700 flex items-center justify-between bg-gray-50 dark:bg-gray-900 rounded-t-lg">
+    <div className="relative z-50 lg:hidden">
+      <Button
+        onClick={() => {
+          setIsOpen(!isOpen);
+          setMessageSeen([0, messages.length]);
+        }}
+        size="icon"
+        variant="ghost"
+        aria-label="Toggle match chat"
+        className="relative h-10 w-10 text-ink-2 hover:text-foreground"
+      >
+        <MessageSquare className="h-[20px] w-[20px]" strokeWidth={1.75} />
+        {messageSeen[0] > 0 && (
+          <span className="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 font-mono text-[10px] font-medium text-brand-foreground">
+            {messageSeen[0]}
+          </span>
+        )}
+      </Button>
+
+      {isOpen && (
+        <div className="fixed inset-x-3 bottom-3 z-[60] flex max-h-[65dvh] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-[0_20px_50px_-16px_rgba(0,0,0,0.5)]">
+          <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold">Chat Room</h2>
+              <h2 className="text-[15px] font-semibold tracking-tight text-foreground">
+                Match chat
+              </h2>
+              <span
+                className="live-dot h-1.5 w-1.5 rounded-full bg-sage"
+                aria-hidden="true"
+              />
             </div>
-            <CircleX
-              className="cursor-pointer hover:text-red-500 transition-colors"
-              onClick={() => setIsOpen(true)}
-            />
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Close chat"
+              onClick={() => setIsOpen(false)}
+              className="h-8 w-8 text-ink-2 hover:text-foreground"
+            >
+              <X className="h-4 w-4" strokeWidth={1.75} />
+            </Button>
           </div>
           <div
-            className="p-4 overflow-y-auto h-96 max-sm:h-64 no-scrollbar"
+            className="flex-1 overflow-y-auto px-4 py-2 min-h-[200px] max-h-[340px] no-scrollbar"
             ref={(el) => {
               if (el) {
                 el.scrollTop = el.scrollHeight;
@@ -141,52 +150,50 @@ function Chat({ roomId }: { roomId: string }) {
             {messages && messages.length > 0 ? (
               <ChatMessage messages={messages} playerId={playerId} />
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-gray-500 dark:text-gray-400">
-                <MessageSquare className="h-12 w-12 mb-2 opacity-50" />
-                <span>No messages yet</span>
+              <div className="flex h-40 flex-col items-center justify-center gap-2 text-ink-3">
+                <MessageSquare className="h-6 w-6 opacity-45" strokeWidth={1.5} />
+                <span className="text-sm">No messages yet</span>
               </div>
             )}
           </div>
-          <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border-t dark:border-gray-700">
-            <div className="flex gap-2 items-center">
-              <Input
-                placeholder="Type a message..."
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && message.trim()) {
-                    sendMessage(roomId, message);
-                    setMessage("");
-                  }
-                }}
-              />
-              <Button
-                className="mt-0 px-6"
-                variant="default"
-                disabled={!message.trim()}
-                onClick={async () => {
-                  if (message.trim()) {
-                    await sendMessage(roomId, message);
-                    setMessage("");
-                  }
-                }}
-              >
-                Send
-              </Button>
-            </div>
-          </div>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (message.trim()) {
+                const text = message;
+                setMessage("");
+                await sendMessage(roomId, text);
+              }
+            }}
+            className="flex items-center gap-2 p-3 pt-2"
+          >
+            <Input
+              placeholder="Message..."
+              value={message}
+              aria-label="Chat message"
+              onChange={(e) => setMessage(e.target.value)}
+              className="h-9 bg-background/70"
+            />
+            <Button
+              variant="brand"
+              size="icon"
+              type="submit"
+              disabled={!message.trim()}
+              aria-label="Send message"
+              className="h-9 w-9 shrink-0"
+            >
+              <Send className="h-4 w-4" strokeWidth={1.75} />
+            </Button>
+          </form>
         </div>
-      </div>
-    </>
+      )}
+    </div>
   );
 }
 
-import { Suspense } from "react";
-import { useSession } from "next-auth/react";
-
 function ChatWrapper({ roomId }: { roomId: string }) {
   return (
-    <Suspense fallback={<div>Loading chat...</div>}>
+    <Suspense fallback={null}>
       <Chat roomId={roomId} />
     </Suspense>
   );

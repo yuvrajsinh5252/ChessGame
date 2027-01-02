@@ -7,7 +7,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/Components/ui/dialog";
 import Image from "next/image";
 import { useThemeStore } from "@/store/useThemeStore";
@@ -29,21 +28,19 @@ export const ChoosePiece = () => {
 
   return (
     <Dialog open={true}>
-      <DialogTrigger asChild></DialogTrigger>
-      <DialogContent className="w-80">
-        <DialogHeader className="space-y-4">
-          <DialogTitle className="text-2xl font-bold text-center">
-            Pawn Promotion
-          </DialogTitle>
-          <DialogDescription className="text-center text-base">
-            Choose a piece to promote your pawn
+      <DialogContent className="sm:max-w-[340px]">
+        <DialogHeader className="text-center sm:text-center">
+          <DialogTitle className="text-2xl">Pawn Promotion</DialogTitle>
+          <DialogDescription>
+            Choose a piece to promote your pawn.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-4 p-2">
+        <div className="grid grid-cols-2 gap-3 pt-1">
           {pieces.map(({ key, name }) => (
             <button
               key={key}
-              className="flex flex-col items-center p-2 rounded-lg border border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-all duration-200 space-y-2"
+              type="button"
+              className="group flex flex-col items-center gap-2 rounded-md border border-border bg-background p-4 transition-[background-color,border-color,transform] duration-150 hover:border-brand hover:bg-surface-2 active:scale-[0.98] cursor-pointer"
               onClick={() => {
                 promotePawn(canPromotePawn.row, canPromotePawn.col, key);
               }}
@@ -53,11 +50,13 @@ export const ChoosePiece = () => {
                   currentPlayer === "white" ? "white" : "black"
                 }/${key}.png`}
                 alt={name}
-                width={50}
-                height={50}
-                className="transition-transform hover:scale-105"
+                width={48}
+                height={48}
+                className="h-12 w-12 object-contain transition-transform duration-150 group-hover:scale-105"
               />
-              <span className="text-sm font-medium">{name}</span>
+              <span className="text-sm font-medium text-foreground">
+                {name}
+              </span>
             </button>
           ))}
         </div>

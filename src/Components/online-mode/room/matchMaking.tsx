@@ -3,6 +3,8 @@
 import useMatchStore from "@/store/useMatchStore";
 import { useStore } from "zustand";
 import { joinQueue } from "@/lib/actions/online-players/join-queue";
+import { Globe } from "lucide-react";
+import { Button } from "@/Components/ui/button";
 
 export function Matchmaking({ playerId }: { playerId: string }) {
   const { setMatchMaking } = useStore(useMatchStore, (state) => state);
@@ -17,11 +19,14 @@ export function Matchmaking({ playerId }: { playerId: string }) {
   };
 
   return (
-    <button
+    <Button
+      variant="brand"
+      size="lg"
       onClick={handleSearch}
-      className="w-full h-12 bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white rounded-lg font-medium shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-200 flex items-center justify-center gap-2"
+      className="w-full"
     >
-      Global search
-    </button>
+      <Globe className="h-4 w-4" strokeWidth={1.75} />
+      <span>Find online match</span>
+    </Button>
   );
 }

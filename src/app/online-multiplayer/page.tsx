@@ -1,4 +1,5 @@
 import Room from "@/Components/online-mode/room/room";
+import MaxWidthWrapper from "@/Components/common/MaxWidthWrapper";
 import type { Metadata } from "next";
 import { generatePageSEO } from "@/lib/seo";
 
@@ -12,8 +13,10 @@ export const metadata: Metadata = generatePageSEO({
 
 export default function Page() {
   return (
-    <div className="min-h-screen flex justify-center items-center flex-col">
-      <Room />
-    </div>
+    <main className="min-h-svh pt-24 pb-16 flex items-center justify-center">
+      <MaxWidthWrapper className="flex justify-center">
+        <Room />
+      </MaxWidthWrapper>
+    </main>
   );
 }

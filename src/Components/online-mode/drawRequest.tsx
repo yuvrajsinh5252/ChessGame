@@ -19,52 +19,51 @@ export function DrawRequest({
   playerId: string;
 }) {
   const { players, updatePlayersState } = useOnlineChessStore((state) => state);
-
   const res = players ? players.find((player) => player.id === playerId) : null;
 
   if (!res || res.drawRequest !== true) return null;
+
+  const opponent = res.color === "white" ? "Black" : "White";
+
   return (
     <Dialog open={true}>
-      <DialogContent className="w-fit p-5 rounded-lg">
-        <DialogHeader>
-          <DialogTitle>
-            <span className="text-2xl flex justify-center items-center font-semibold text-center">
-              Draw Request
-            </span>
-          </DialogTitle>
-          <DialogDescription className="text-center pt-2 text-lg font-semibold">
-            {res.color === "white" ? "black" : "white"} has requested a draw
+      <DialogContent className="sm:max-w-[360px]">
+        <DialogHeader className="text-center sm:text-center space-y-1.5">
+          <DialogTitle className="text-2xl">Accept draw?</DialogTitle>
+          <DialogDescription>
+            {opponent} has offered to end this game in a draw.
           </DialogDescription>
-          <div className="flex justify-center gap-4 mt-4">
-            <Button
-              onClick={() => {
-                drawAccepted(roomId);
-                updatePlayersState(
-                  players.map((player) => ({
-                    ...player,
-                    drawRequest: false,
-                  }))
-                );
-              }}
-              variant={"destructive"}
-            >
-              Accept
-            </Button>
-            <Button
-              onClick={() => {
-                drawDeclined(roomId);
-                updatePlayersState(
-                  players.map((player) => ({
-                    ...player,
-                    drawRequest: false,
-                  }))
-                );
-              }}
-            >
-              Decline
-            </Button>
-          </div>
         </DialogHeader>
+        <div className="grid grid-cols-2 gap-2.5 pt-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              drawDeclined(roomId);
+              updatePlayersState(
+                players.map((player) => ({
+                  ...player,
+                  drawRequest: false,
+                }))
+              );
+            }}
+          >
+            Decline
+          </Button>
+          <Button
+            variant="brand"
+            onClick={() => {
+              drawAccepted(roomId);
+              updatePlayersState(
+                players.map((player) => ({
+                  ...player,
+                  drawRequest: false,
+                }))
+              );
+            }}
+          >
+            Accept draw
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

@@ -4,7 +4,7 @@ import { Input } from "../../ui/input";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { pusherClient } from "@/lib/pusher";
-import { LoaderIcon } from "lucide-react";
+import { ArrowRight, Loader2, LogIn, Plus } from "lucide-react";
 import { ShareLink } from "./shareLink";
 import { JoinGame } from "@/lib/actions/room/join-game";
 import useChatStore from "@/store/useChatStore";
@@ -25,6 +25,7 @@ export default function Room() {
   const [id, setId] = useState<string>("");
   const [roomid, setRoomid] = useState<string>("");
   const [isGame, setIsGame] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<{
     join: boolean;
     create: boolean;
@@ -66,13 +67,13 @@ export default function Room() {
       try {
         const game = await CheckGame();
 
-        if (game && game.roomId && (game.winner == "none" || !game.winner)) {
+        if (game && game.roomId && (game.winner === "none" || !game.winner)) {
           setRoomChatId(game.roomId);
           setRoomid(game.roomId);
-          if (game.players.length == 2) setIsGame(true);
+          if (game.players.length === 2) setIsGame(true);
         }
-      } catch (error) {
-        console.error("Failed to check existing game:", error);
+      } catch (err) {
+        console.error("Failed to check existing game:", err);
       } finally {
         setIsLoading((prev) => ({ ...prev, check: false }));
       }
@@ -83,20 +84,27 @@ export default function Room() {
 
   if (isGame && roomid && !isLoading.check) {
     return (
-      <div className="w-full max-w-md mx-auto p-8">
-        <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-8 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm">
-          <div className="flex flex-col items-center justify-center space-y-4">
-            <span className="text-sm text-gray-500 dark:text-gray-400">
-              You are already in a game
-            </span>
-            <Button
-              onClick={() => router.push(`/online-multiplayer/room/${roomid}`)}
-              className="w-full h-12 font-medium rounded-lg transition-all duration-200"
-            >
-              Go to Game
-            </Button>
-          </div>
+      <div className="w-full max-w-md rounded-lg border border-border bg-card p-8 text-center space-y-5">
+        <div className="space-y-1.5">
+          <p className="text-xs font-medium text-sage">
+            Active match
+          </p>
+          <h1 className="text-2xl font-semibold text-foreground">
+            Your board is waiting
+          </h1>
+          <p className="text-sm text-ink-2">
+            You already have an unfinished online game in progress.
+          </p>
         </div>
+        <Button
+          variant="brand"
+          size="lg"
+          onClick={() => router.push(`/online-multiplayer/room/${roomid}`)}
+          className="w-full"
+        >
+          Resume game
+          <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+        </Button>
       </div>
     );
   }
@@ -107,74 +115,78 @@ export default function Room() {
     status === "unauthenticated"
   ) {
     return (
-      <div className="w-full max-w-md mx-auto p-8">
-        <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-8 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm">
-          <div className="flex flex-col items-center justify-center space-y-4">
-            {status === "loading" ||
-            (status === "authenticated" && isLoading.check) ? (
-              <>
-                <LoaderIcon className="animate-spin h-6 w-6 text-gray-900 dark:text-gray-100" />
-                <span className="text-sm text-gray-500 dark:text-gray-400">
-                  Checking existing games...
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="text-sm text-gray-500 dark:text-gray-400">
-                  You need to be signed in to create or join a room
-                </span>
-                <Button
-                  onClick={() => signIn()}
-                  className="w-full h-12 font-medium rounded-lg transition-all duration-200"
-                >
-                  Sign In
-                </Button>
-              </>
-            )}
+      <div className="reveal-item w-full max-w-md rounded-lg border border-border bg-card p-8 text-center space-y-6">
+        {status === "loading" ||
+        (status === "authenticated" && isLoading.check) ? (
+          <div className="flex flex-col items-center gap-3 py-4">
+            <Loader2 className="h-6 w-6 animate-spin text-brand" strokeWidth={2} />
+            <span className="text-sm text-ink-2">
+              Checking active games...
+            </span>
           </div>
-        </div>
+        ) : (
+          <>
+            <div className="space-y-2.5">
+              <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+                Sign in to play online
+              </h1>
+              <p className="text-sm text-ink-2 leading-relaxed">
+                Online rooms, matchmaking, ratings, and friend lists require a
+                Google or GitHub account.
+              </p>
+            </div>
+            <Button
+              variant="brand"
+              size="lg"
+              onClick={() => signIn()}
+              className="w-full"
+            >
+              <LogIn className="h-4 w-4" strokeWidth={1.75} />
+              Sign in
+            </Button>
+          </>
+        )}
       </div>
     );
   }
 
   const createRoom = async () => {
+    setError(null);
     try {
       setIsLoading((prev) => ({ ...prev, create: true }));
       const data = await CreateRoom();
-      const roomId = data.roomId;
-
-      if (roomId) {
-        setRoomid(roomId);
+      if (data.roomId) {
+        setRoomid(data.roomId);
       } else {
         throw new Error("Failed to create room");
       }
-    } catch (error) {
-      setRoomid("Error");
+    } catch {
+      setError("Could not create a room right now. Please try again.");
     } finally {
       setIsLoading((prev) => ({ ...prev, create: false }));
     }
   };
 
   const joinRoom = async (roomId: string) => {
+    setError(null);
     if (!roomId.trim()) {
-      alert("Please enter a room ID");
+      setError("Please enter a valid room ID.");
       return;
     }
 
     try {
       setIsLoading((prev) => ({ ...prev, join: true }));
-      const data = await JoinGame({ roomId });
+      const data = await JoinGame({ roomId: roomId.trim() });
       if (data === "Error") {
-        alert("Room not found, full, or you are already in a room");
-        setRoomid("Error");
+        setError("Room not found, full, or you are already in another room.");
         return;
       }
 
-      setRoomChatId(roomId);
+      setRoomChatId(roomId.trim());
       setIsLoading((prev) => ({ ...prev, enter: true }));
-      router.push(`/online-multiplayer/room/${roomId}`);
-    } catch (error) {
-      alert("Failed to join room");
+      router.push(`/online-multiplayer/room/${roomId.trim()}`);
+    } catch {
+      setError("Failed to join room. Please try again.");
     } finally {
       setIsLoading((prev) => ({ ...prev, join: false }));
     }
@@ -185,80 +197,130 @@ export default function Room() {
     setRoomid("");
   };
 
-  return (
-    <div className="w-full max-w-md mx-auto p-8">
-      {isMatchmaking ? (
+  if (isMatchmaking) {
+    return (
+      <div className="w-full max-w-md">
         <FindingMatch setIsLoading={setIsLoading} />
-      ) : !isLoading.enter ? (
-        <div className="space-y-8">
-          <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-8 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm">
-            <h2 className="text-xl font-medium text-center mb-8 text-gray-900 dark:text-gray-100">
-              Join or Create a Room
-            </h2>
-            <div className="space-y-6">
-              <Input
-                type="text"
-                onChange={(e) => setId(e.target.value)}
-                placeholder="Enter room ID"
-                className="w-full h-12 px-4 bg-transparent border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
-              />
-              {isLoading.join ? (
-                <Button disabled className="w-full h-12">
-                  <LoaderIcon className="animate-spin h-4 w-4 mr-2" />
-                  Joining...
-                </Button>
-              ) : (
-                <Button
-                  onClick={() => joinRoom(id)}
-                  disabled={roomid !== "" && roomid !== "Error"}
-                  className="w-full h-12 font-medium rounded-lg transition-all duration-200"
-                >
-                  Join Room
-                </Button>
-              )}
-              {isLoading.create ? (
-                <Button disabled className="w-full h-12">
-                  <LoaderIcon className="animate-spin h-4 w-4 mr-2" />
-                  Creating...
-                </Button>
-              ) : (
-                <button
-                  onClick={() => createRoom()}
-                  disabled={roomid !== "" && roomid !== "Error"}
-                  className="w-full h-12 border border-gray-900 dark:border-gray-100 rounded-lg text-gray-900 dark:text-gray-100 font-medium hover:bg-gray-900 hover:text-white dark:hover:bg-gray-100 dark:hover:text-gray-900 transition-all duration-200"
-                >
-                  Create Room
-                </button>
-              )}
-            </div>
-          </div>
+      </div>
+    );
+  }
 
-          <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-6 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm">
-            <div className="text-center">
-              {roomid ? (
-                <ShareLink onDelete={handleDelete} roomid={roomid} />
-              ) : (
-                <div className="text-center space-y-4">
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Enter a room ID or create a new room to start playing
-                  </p>
-                  <div className="w-16 h-[1px] bg-gray-200 dark:bg-gray-700 mx-auto"></div>
-                </div>
-              )}
-            </div>
-          </div>
-          <Matchmaking playerId={playerId!} />
+  if (isLoading.enter) {
+    return (
+      <div className="w-full max-w-md rounded-md border border-border bg-card p-8 text-center">
+        <div className="flex flex-col items-center gap-3 py-4">
+          <Loader2 className="h-6 w-6 animate-spin text-brand" strokeWidth={2} />
+          <span className="text-sm text-ink-2">Entering the board...</span>
         </div>
-      ) : (
-        <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-8 bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm">
-          <div className="flex flex-col items-center justify-center space-y-4">
-            <LoaderIcon className="animate-spin h-6 w-6 text-gray-900 dark:text-gray-100" />
-            <span className="text-sm text-gray-500 dark:text-gray-400">
-              Entering the game...
-            </span>
-          </div>
+      </div>
+    );
+  }
+
+  const hasOpenRoom = roomid !== "" && roomid !== "Error";
+
+  return (
+    <div className="w-full max-w-md space-y-5">
+      <div className="reveal-item text-center space-y-1.5 mb-1">
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+          Online match
+        </h1>
+        <p className="text-sm text-ink-2">
+          Play a random opponent or invite a friend.
+        </p>
+      </div>
+
+      {/* Quick pairing card */}
+      <section className="rounded-lg border border-border bg-card p-6 space-y-4">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold text-foreground">
+            Quick pairing
+          </h2>
+          <p className="text-xs text-ink-2">
+            Match automatically with the next available player online.
+          </p>
         </div>
-      )}
+        <Matchmaking playerId={playerId!} />
+      </section>
+
+      {/* Private room card */}
+      <section className="rounded-lg border border-border bg-card p-6 space-y-4">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold text-foreground">
+            Private room
+          </h2>
+          <p className="text-xs text-ink-2">
+            Enter a friend&apos;s room ID or generate your own.
+          </p>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            joinRoom(id);
+          }}
+          className="flex gap-2"
+        >
+          <Input
+            type="text"
+            value={id}
+            onChange={(e) => {
+              setId(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="Paste room ID..."
+            aria-label="Room ID"
+            className="font-mono text-sm"
+            disabled={hasOpenRoom}
+          />
+          <Button
+            type="submit"
+            disabled={isLoading.join || hasOpenRoom}
+            className="shrink-0"
+          >
+            {isLoading.join ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              "Join"
+            )}
+          </Button>
+        </form>
+
+        {error && (
+          <p role="alert" className="text-xs font-medium text-brand">
+            {error}
+          </p>
+        )}
+
+        <div className="flex items-center gap-3 text-xs text-ink-3">
+          <span className="h-px flex-1 bg-border" />
+          <span>or</span>
+          <span className="h-px flex-1 bg-border" />
+        </div>
+
+        {hasOpenRoom ? (
+          <ShareLink onDelete={handleDelete} roomid={roomid} />
+        ) : (
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={createRoom}
+            disabled={isLoading.create}
+            className="w-full"
+          >
+            {isLoading.create ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Creating room...</span>
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" strokeWidth={1.75} />
+                <span>Create private room</span>
+              </>
+            )}
+          </Button>
+        )}
+      </section>
     </div>
   );
 }

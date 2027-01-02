@@ -1,5 +1,4 @@
 import { Message } from "@/store/useChatStore";
-import useOnlineChessStore from "@/store/useOnlineChessStore";
 
 export function ChatMessage({
   messages,
@@ -8,89 +7,52 @@ export function ChatMessage({
   messages: Message[];
   playerId: string;
 }) {
-  const { players } = useOnlineChessStore((state) => state);
-  const userColor = players.find((player) => player.id === playerId)?.color;
-
-  const sortedMessages = messages.sort(
+  const sortedMessages = [...messages].sort(
     (a, b) =>
-      a.timestamp &&
-      b.timestamp &&
-      new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      (a.timestamp ? new Date(a.timestamp).getTime() : 0) -
+      (b.timestamp ? new Date(b.timestamp).getTime() : 0)
   );
 
   return (
-    <div className="flex flex-col gap-5 p-2">
-      {sortedMessages.map((message, key) =>
-        playerId === message.user ? (
-          <UserMessage color={userColor || ""} key={key} message={message} />
-        ) : (
-          <OpponentsMessage
-            color={userColor == "white" ? "black" : "white"}
+    <div className="flex flex-col gap-2">
+      {sortedMessages.map((message, key) => {
+        const isSelf = playerId === message.user;
+        const prev = key > 0 ? sortedMessages[key - 1] : null;
+        const showSender = !isSelf && (!prev || prev.user !== message.user);
+        return (
+          <div
             key={key}
-            message={message}
-          />
-        )
-      )}
-    </div>
-  );
-}
-
-function OpponentsMessage({
-  message,
-  color,
-}: {
-  message: Message;
-  color: string;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      {/* <div
-        className={`max-sm:hidden w-12 h-12 sm:hidden bg-${color} rounded-full border-2 flex items-center justify-center`}
-      ></div> */}
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-col bg-gray-200 dark:bg-gray-700 p-2 rounded-2xl rounded-tl-none w-56 max-sm:w-[270px]">
-          <span className="font-semibold text-sm text-gray-700 dark:text-gray-300 mb-1 truncate">
-            {message.name}
-          </span>
-          <span className="text-gray-600 text-sm dark:text-gray-400 break-words">
-            {message.content}
-          </span>
-        </div>
-        <span className="text-xs text-gray-500 ml-2">
-          {message.timestamp &&
-            new Date(message.timestamp).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function UserMessage({ message, color }: { message: Message; color: string }) {
-  return (
-    <div className="flex items-start gap-3 justify-end">
-      <div className="flex flex-col gap-1 items-end">
-        <div className="flex flex-col bg-blue-100 dark:bg-blue-900/60 p-2 rounded-2xl rounded-tr-none w-56 max-sm:w-[270px]">
-          <span className="font-semibold text-blue-700 text-sm truncate dark:text-blue-300 mb-1">
-            {message.name}
-          </span>
-          <span className="text-blue-600 text-sm dark:text-blue-400 break-words">
-            {message.content}
-          </span>
-        </div>
-        <span className="text-xs text-gray-500 mr-2">
-          {message.timestamp &&
-            new Date(message.timestamp).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-        </span>
-      </div>
-      {/* <div
-        className={`max-sm:hidden w-12 h-12 bg-${color} rounded-full border-2 flex items-center justify-center`}
-      ></div> */}
+            className={`flex flex-col gap-1 ${
+              isSelf ? "items-end" : "items-start"
+            }`}
+          >
+            {showSender && (
+              <span className="px-1 text-[11px] font-medium text-ink-3 truncate max-w-[85%]">
+                {message.name}
+              </span>
+            )}
+            <div
+              className={`max-w-[85%] rounded-2xl px-3.5 py-2 ${
+                isSelf
+                  ? "rounded-br-sm bg-brand text-brand-foreground"
+                  : "rounded-bl-sm bg-surface-2 text-foreground"
+              }`}
+            >
+              <span className="block text-sm leading-snug break-words">
+                {message.content}
+              </span>
+            </div>
+            {message.timestamp && (
+              <span className="px-1 font-mono text-[10px] tabular-nums text-ink-3">
+                {new Date(message.timestamp).toLocaleTimeString([], {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { OnlineBoard } from "@/Components/online-mode/onlineboard";
 import MaxWidthWrapper from "@/Components/common/MaxWidthWrapper";
 import { Black } from "@/Components/online-mode/black";
 import { White } from "@/Components/online-mode/white";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
   getOpponentPlayerName,
   getPlayerColor,
@@ -14,8 +14,6 @@ import { Winner } from "@/Components/online-mode/winner";
 import { Promote } from "@/Components/online-mode/promote";
 import { GameControl } from "@/Components/online-mode/gameControl";
 import { DrawRequest } from "@/Components/online-mode/drawRequest";
-import { Suspense } from "react";
-import useChatStore from "@/store/useChatStore";
 import ChatSidebar from "@/Components/online-mode/chat/chatBar";
 import { useSession } from "next-auth/react";
 
@@ -26,7 +24,6 @@ interface PageProps {
 }
 
 function PageContent({ params }: PageProps) {
-  const { isOpen: chatBoxOpen } = useChatStore((state) => state);
   const [color, setColor] = useState<"white" | "black" | null>(null);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [opponentName, setOpponentName] = useState<string | null>(null);
@@ -40,7 +37,6 @@ function PageContent({ params }: PageProps) {
       const { roomId } = await params;
       setRoomId(roomId);
     }
-
     fetchRoomId();
   }, [params]);
 
@@ -48,12 +44,12 @@ function PageContent({ params }: PageProps) {
     if (!playerId || !roomId) return;
 
     const fetchPlayerColor = async () => {
-      let playerColor = await getPlayerColor(roomId);
+      const playerColor = await getPlayerColor(roomId);
       setColor(playerColor);
     };
 
     const fetchOpponentPlayerName = async () => {
-      let opponentPlayerName = await getOpponentPlayerName(roomId);
+      const opponentPlayerName = await getOpponentPlayerName(roomId);
       setOpponentName(opponentPlayerName);
     };
 
@@ -63,49 +59,52 @@ function PageContent({ params }: PageProps) {
 
   if (status === "loading") return null;
 
-  if (!color || !playerId || !roomId || !playerName)
+  if (!color || !playerId || !roomId || !playerName) {
     return (
-      <div className="h-screen flex flex-col items-center justify-center">
-        <Loader2 className="animate-spin mb-4" size={50} strokeWidth={3} />
-        <p className="text-gray-600 text-lg font-medium">
-          Connecting to game...
-        </p>
-      </div>
+      <main className="min-h-svh pt-[76px] flex flex-col items-center justify-center gap-3">
+        <Loader2 className="h-6 w-6 animate-spin text-brand" strokeWidth={2} />
+        <p className="text-sm text-ink-2">Connecting to match room...</p>
+      </main>
     );
+  }
 
   return (
-    <MaxWidthWrapper>
-      <div
-        className={`flex flex-col gap-2 justify-center items-center transition-all duration-500 ${
-          chatBoxOpen ? "blur-0" : "max-sm:blur-sm"
-        }`}
-      >
-        <div className="flex gap-2 flex-col justify-center items-center pt-10 min-h-screen max-sm:pb-10">
-          <Promote playerColor={color} roomId={roomId} />
-          <Winner />
-          <DrawRequest roomId={roomId} playerId={playerId} />
-          {color === "white" ? (
-            <>
-              <Black playerName={opponentName!} />
-              <OnlineBoard roomId={roomId} playerId={playerId!} />
-              <White playerName={playerName} />
-            </>
-          ) : (
-            <>
-              <White playerName={opponentName!} />
-              <OnlineBoard roomId={roomId} playerId={playerId!} />
-              <Black playerName={playerName} />
-            </>
-          )}
+    <main className="h-svh pt-[76px] flex items-center justify-center overflow-hidden">
+      <MaxWidthWrapper className="py-4">
+        <Promote playerColor={color} roomId={roomId} />
+        <Winner />
+        <DrawRequest roomId={roomId} playerId={playerId} />
+
+        <div className="flex flex-col lg:flex-row items-center lg:items-center justify-center gap-6">
+          {/* Board column */}
+          <div className="flex flex-col items-center gap-3 w-[min(92vw,calc(100svh-19.5rem))] max-w-[560px]">
+            {color === "white" ? (
+              <>
+                <Black playerName={opponentName || "Opponent"} />
+                <OnlineBoard roomId={roomId} playerId={playerId} />
+                <White playerName={playerName} />
+              </>
+            ) : (
+              <>
+                <White playerName={opponentName || "Opponent"} />
+                <OnlineBoard roomId={roomId} playerId={playerId} />
+                <Black playerName={playerName} />
+              </>
+            )}
+            <div className="w-full pt-0.5">
+              <GameControl roomId={roomId} playerId={playerId} />
+            </div>
+          </div>
+
+          {/* Docked desktop chat sidebar */}
           <ChatSidebar
             roomId={roomId}
             playerId={playerId}
             playerName={playerName}
           />
-          <GameControl roomId={roomId} playerId={playerId} />
         </div>
-      </div>
-    </MaxWidthWrapper>
+      </MaxWidthWrapper>
+    </main>
   );
 }
 
@@ -113,10 +112,10 @@ export default function PageWrapper({ params }: PageProps) {
   return (
     <Suspense
       fallback={
-        <div className="h-screen flex flex-col items-center justify-center">
-          <Loader2 className="animate-spin mb-4" size={50} strokeWidth={3} />
-          <p className="text-gray-600 text-lg font-medium">Loading game...</p>
-        </div>
+        <main className="min-h-svh pt-[76px] flex flex-col items-center justify-center gap-3">
+          <Loader2 className="h-6 w-6 animate-spin text-brand" strokeWidth={2} />
+          <p className="text-sm text-ink-2">Loading game...</p>
+        </main>
       }
     >
       <PageContent params={params} />

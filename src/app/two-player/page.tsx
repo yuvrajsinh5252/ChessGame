@@ -18,17 +18,19 @@ export const metadata: Metadata = generatePageSEO({
 
 export default function Home() {
   return (
-    <MaxWidthWrapper>
-      <div className="flex flex-col gap-2 justify-center items-center relative">
-        <div className="flex gap-2 flex-col justify-center items-center pt-10 min-h-screen max-sm:pb-10 z-0">
+    <main className="h-svh pt-[76px] flex items-center justify-center overflow-hidden">
+      <MaxWidthWrapper className="flex flex-col items-center py-4">
+        <div className="reveal-board flex flex-col items-center gap-3 w-[min(92vw,calc(100svh-19.5rem))] max-w-[560px]">
           <ChoosePiece />
           <CheckMate />
           <BlackPlayer />
           <ChessBoard />
           <WhitePlayer />
+          <div className="w-full pt-0.5">
+            <Controls />
+          </div>
         </div>
-        <Controls />
-      </div>
-    </MaxWidthWrapper>
+      </MaxWidthWrapper>
+    </main>
   );
 }
