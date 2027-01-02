@@ -39,12 +39,12 @@ export default function ChessBoard() {
     setSelectedPiece(null);
   }
 
-  // drag and drop handlers
   const handleDrop = (
     e: React.DragEvent<HTMLDivElement>,
     toRow: number,
     toCol: number
   ) => {
+    e.preventDefault();
     const [fromRow, fromCol] = e.dataTransfer
       .getData("text")
       .split(",")
@@ -96,44 +96,85 @@ export default function ChessBoard() {
 
   if (isLoading) return <LoadingBoard />;
 
+  const isFlipped = computer === "white";
+
   return (
-    <div className="flex flex-col gap-2 justify-center items-center">
-      <div
-        className={`grid grid-cols-8 gap-0 border-2 rounded-lg relative ${
-          computer === "white" ? "rotate-180" : ""
-        }`}
-      >
+    <div
+      className={`grid grid-cols-8 grid-rows-8 aspect-square w-full overflow-hidden rounded-[6px] shadow-[0_24px_60px_-28px_rgba(0,0,0,0.72)] relative ${
+        isFlipped ? "rotate-180" : ""
+      }`}
+    >
         {board.map((row, rowIndex) =>
-          row.map((piece, colIndex) => (
-            <div
-              key={`${rowIndex}-${colIndex}`}
-              className={`w-16 h-16 max-sm:h-10 max-sm:w-10 flex items-center justify-center
-              ${
-                (rowIndex + colIndex) % 2 === 0
-                  ? ` ${boardTheme.light} `
-                  : ` ${boardTheme.dark} `
-              }
-              ${rowIndex === 0 && colIndex === 0 ? " rounded-tl-lg " : ""}
-              ${rowIndex === 0 && colIndex === 7 ? " rounded-tr-lg " : ""}
-              ${rowIndex === 7 && colIndex === 0 ? " rounded-bl-lg " : ""}
-              ${rowIndex === 7 && colIndex === 7 ? " rounded-br-lg " : ""}
-              ${
-                selectedPiece?.row === rowIndex &&
-                selectedPiece?.col === colIndex
-                  ? ` bg-gradient-to-br ${boardTheme.selected} `
-                  : ""
-              }
-              ${
-                board[rowIndex][colIndex] === isKingInCheck
-                  ? " bg-gradient-to-br from-red-500 to-red-700 "
-                  : ""
-              }
-            `}
-              onDrop={(e) => handleDrop(e, rowIndex, colIndex)}
-              onDragOver={handleDragOver}
-              onClick={() => handleSquareClick(rowIndex, colIndex)}
-            >
-              {
+          row.map((piece, colIndex) => {
+            const isLight = (rowIndex + colIndex) % 2 === 0;
+            const isSelected =
+              selectedPiece?.row === rowIndex &&
+              selectedPiece?.col === colIndex;
+            const isInCheck =
+              isKingInCheck !== "noCheck" &&
+              board[rowIndex][colIndex] === isKingInCheck;
+
+            const showRank = isFlipped ? colIndex === 7 : colIndex === 0;
+            const showFile = isFlipped ? rowIndex === 0 : rowIndex === 7;
+
+            const isLastToSquare =
+              lastMove?.toRow === rowIndex && lastMove?.toCol === colIndex;
+
+            return (
+              <div
+                key={`${rowIndex}-${colIndex}`}
+                className={`relative h-full w-full flex items-center justify-center transition-colors duration-75 ${
+                  isLastToSquare ? "z-30" : ""
+                } ${isLight ? boardTheme.light : boardTheme.dark}`}
+                onDrop={(e) => handleDrop(e, rowIndex, colIndex)}
+                onDragOver={handleDragOver}
+                onClick={() => handleSquareClick(rowIndex, colIndex)}
+              >
+                {isSelected && (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-0 ${boardTheme.selected}`}
+                  />
+                )}
+                {isInCheck && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[#C03939]"
+                  />
+                )}
+                {showRank && (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute font-mono text-[10px] max-sm:text-[8px] font-medium leading-none select-none z-20 ${
+                      isFlipped ? "bottom-0.5 right-1 rotate-180" : "top-0.5 left-1"
+                    } ${
+                      isInCheck
+                        ? "text-[#EEF1F5]"
+                        : isLight
+                        ? "text-[#141920]/55"
+                        : "text-[#EEF1F5]/75"
+                    }`}
+                  >
+                    {8 - rowIndex}
+                  </span>
+                )}
+                {showFile && (
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute font-mono text-[10px] max-sm:text-[8px] font-medium leading-none select-none z-20 ${
+                      isFlipped ? "top-0.5 left-1 rotate-180" : "bottom-0.5 right-1"
+                    } ${
+                      isInCheck
+                        ? "text-[#EEF1F5]"
+                        : isLight
+                        ? "text-[#141920]/55"
+                        : "text-[#EEF1F5]/75"
+                    }`}
+                  >
+                    {String.fromCharCode(97 + colIndex)}
+                  </span>
+                )}
+
                 <ChessPiece
                   movingPiece={movingPiece}
                   type={piece}
@@ -143,46 +184,18 @@ export default function ChessBoard() {
                   highlight={
                     !!selectedPiece &&
                     isValidMove(
-                      selectedPiece?.row,
-                      selectedPiece?.col,
+                      selectedPiece.row,
+                      selectedPiece.col,
                       rowIndex,
                       colIndex
                     )
                   }
                   setSelectedPiece={setSelectedPiece}
                 />
-              }
-            </div>
-          ))
+              </div>
+            );
+          })
         )}
-        {/* Add symbolic notation */}
-        <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <div
-              key={`row-${index}`}
-              className={`absolute left-0 w-4 h-16 max-sm:h-11 max-sm:w-3 flex items-center justify-center text-[8px] max-sm:text-[6px] text-black ${
-                computer === "white" ? "rotate-180" : ""
-              }`}
-              style={{ top: `${index * 12.5 - 4}%` }}
-            >
-              {computer === "white" ? index + 1 : 8 - index}
-            </div>
-          ))}
-          {Array.from({ length: 8 }).map((_, index) => (
-            <div
-              key={`col-${index}`}
-              className={`absolute bottom-0 w-16 h-4 max-sm:h-3 max-sm:w-11 flex items-center justify-center text-[8px] max-sm:text-[6px] text-black ${
-                computer === "white" ? "rotate-180" : ""
-              }`}
-              style={{ left: `${index * 12.5 - 5}%` }}
-            >
-              {computer === "white"
-                ? String.fromCharCode(104 - index)
-                : String.fromCharCode(97 + index)}
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

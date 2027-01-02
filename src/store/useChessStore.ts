@@ -93,14 +93,10 @@ export const useChessStore = create(
           sound = "check";
         }
 
-        set({
-          lastMove: { fromRow, fromCol, toRow, toCol },
-          movingPiece: { fromRow, fromCol, toRow, toCol },
-        });
-
         let nextState: ChessState = {
           ...state,
           board: newBoard,
+          movingPiece: null,
           isKingInCheck: OpponentKingCheck
             ? currentPlayer === "white"
               ? "k"
@@ -187,13 +183,15 @@ export const useChessStore = create(
 
         playSound(sound);
 
-        setTimeout(() => {
-          set(nextState);
-          if (computer == nextState.currentPlayer)
-            get().computerMove(nextState);
-        }, 300);
-
+        // Apply state immediately so the piece never flashes back to origin
+        set(nextState);
         get().saveMove(JSON.stringify(nextState));
+
+        if (computer == nextState.currentPlayer) {
+          setTimeout(() => {
+            get().computerMove(nextState);
+          }, 260);
+        }
 
         return true;
       },
@@ -337,6 +335,7 @@ export const useChessStore = create(
         );
 
         const move = await GetBestMove(FEN, get().stockfishLevel);
+        if (move.prevX === -1 || move.prevY === -1) return;
         const { promotedPiece } = move;
 
         get().movePiece(move.prevX, move.prevY, move.newX, move.newY, true);
