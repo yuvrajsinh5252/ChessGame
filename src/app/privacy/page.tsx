@@ -6,162 +6,135 @@ import MaxWidthWrapper from "@/Components/common/MaxWidthWrapper";
 export const metadata: Metadata = generatePageSEO({
   title: "Privacy Policy",
   description:
-    "Learn how Chessmate collects, uses, and protects your account information, match data, and chat messages.",
+    "How Chessmate collects, uses, and protects your Google or GitHub sign-in data, games, and messages.",
   path: "privacy",
 });
 
 export default function PrivacyPolicyPage() {
   return (
-    <main className="min-h-svh pt-24 pb-20">
-      <MaxWidthWrapper className="max-w-2xl">
-        <article className="space-y-7 text-ink-2 leading-relaxed">
-          <header className="space-y-1.5 border-b border-border pb-5">
-            <p className="text-xs font-medium text-brand">
-              Legal
-            </p>
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
+    <main className="min-h-svh pt-28 pb-20">
+      <MaxWidthWrapper className="max-w-xl">
+        <article className="space-y-9 text-[15px] leading-relaxed text-ink-2">
+          <header className="space-y-2">
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground">
               Privacy Policy
             </h1>
-            <p className="font-mono text-xs text-ink-3">
-              Last updated: January 1, 2027
-            </p>
+            <p className="text-sm text-ink-3">Updated January 2, 2027</p>
           </header>
 
-          <section className="space-y-2.5 text-sm sm:text-[15px]">
-            <h2 className="font-display text-xl font-semibold text-foreground">
-              1. Information We Collect
+          <p>
+            Chessmate is a personal chess web app at{" "}
+            <a
+              href="https://chess.yuvrajsinh.dev"
+              className="text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+            >
+              chess.yuvrajsinh.dev
+            </a>
+            . Signing in with Google or GitHub is only required for online
+            games, matchmaking, friends, and profiles.
+          </p>
+
+          <section className="space-y-2.5">
+            <h2 className="text-base font-semibold text-foreground">
+              Information collected
             </h2>
             <p>
-              When you sign in to Chessmate (
-              <a
-                href="https://chess.yuvrajsinh.dev"
-                className="text-brand underline underline-offset-4 hover:text-brand-hover"
-              >
-                chess.yuvrajsinh.dev
-              </a>
-              ) using Google or GitHub OAuth, we receive and store the basic
-              profile information provided by your chosen identity provider:
-            </p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>Name / display name</li>
-              <li>Email address (used to identify your account)</li>
-              <li>Profile avatar URL</li>
-              <li>
-                OAuth provider account identifiers and tokens stored solely for
-                authentication by Auth.js
-              </li>
-            </ul>
-            <p>
-              While you use the service, we also store your chess game states,
-              match history, Elo rating and statistics, friend connections, and
-              in-game chat messages.
+              When you sign in, we store your name, email address, profile
+              image URL, and OAuth account identifiers provided by Google or
+              GitHub. For gameplay, we store your games, ratings, stats, friend
+              connections, and room chat messages.
             </p>
           </section>
 
-          <section className="space-y-2.5 text-sm sm:text-[15px]">
-            <h2 className="font-display text-xl font-semibold text-foreground">
-              2. How We Use Your Information
+          <section className="space-y-2.5">
+            <h2 className="text-base font-semibold text-foreground">
+              How it is used
             </h2>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>Authenticate your account and keep you signed in securely.</li>
-              <li>
-                Enable online multiplayer rooms, real-time matchmaking, and
-                in-game chat.
-              </li>
-              <li>
-                Track your match history, Elo rating, achievements, and friend
-                list.
-              </li>
-              <li>Prevent abuse, cheating, and unauthorized access.</li>
-            </ul>
             <p>
-              We do not sell, rent, or trade your personal information to third
-              parties.
+              This data is used solely to authenticate your account, run online
+              rooms and matchmaking, show your profile and history, and prevent
+              abuse. We do not sell, rent, or share your personal information
+              with advertisers or data brokers.
             </p>
           </section>
 
-          <section className="space-y-2.5 text-sm sm:text-[15px]">
-            <h2 className="font-display text-xl font-semibold text-foreground">
-              3. Third-Party Services
+          <section className="space-y-2.5">
+            <h2 className="text-base font-semibold text-foreground">
+              Services used
             </h2>
-            <p>Chessmate relies on the following services to operate:</p>
-            <ul className="list-disc pl-5 space-y-1">
+            <ul className="space-y-1.5 text-sm">
               <li>
-                <strong className="text-foreground">Google &amp; GitHub OAuth</strong>{" "}
-                for authentication.
+                <span className="font-medium text-foreground">
+                  Google &amp; GitHub OAuth
+                </span>{" "}
+                — account sign-in
               </li>
               <li>
-                <strong className="text-foreground">Vercel</strong> for hosting
-                and serverless execution.
+                <span className="font-medium text-foreground">
+                  Vercel &amp; Neon PostgreSQL
+                </span>{" "}
+                — hosting and database storage
               </li>
               <li>
-                <strong className="text-foreground">PostgreSQL (Neon)</strong>{" "}
-                for storing account, game, matchmaking queue, rating, chat, and
-                friend records.
+                <span className="font-medium text-foreground">Pusher</span> —
+                real-time game moves and room chat
               </li>
               <li>
-                <strong className="text-foreground">Pusher</strong> for
-                authenticated real-time game and chat events.
-              </li>
-              <li>
-                <strong className="text-foreground">stockfish.online</strong> (with{" "}
-                <strong className="text-foreground">chess-api.com</strong> fallback) to
-                compute AI opponent moves (only the board position/FEN is sent;
-                no personal data).
+                <span className="font-medium text-foreground">
+                  stockfish.online / chess-api.com
+                </span>{" "}
+                — computer moves (board FEN only, no personal data)
               </li>
             </ul>
           </section>
 
-          <section className="space-y-2.5 text-sm sm:text-[15px]">
-            <h2 className="font-display text-xl font-semibold text-foreground">
-              4. Cookies &amp; Local Storage
+          <section className="space-y-2.5">
+            <h2 className="text-base font-semibold text-foreground">
+              Cookies and storage
             </h2>
             <p>
-              Chessmate uses essential HTTP-only session cookies strictly for
-              authentication and CSRF protection. Browser local storage /
-              IndexedDB may be used for local game state and theme preferences.
+              Essential HTTP-only cookies keep you signed in and protect against
+              CSRF. Local browser storage and IndexedDB are used only for local
+              games and board preferences.
             </p>
           </section>
 
-          <section className="space-y-2.5 text-sm sm:text-[15px]">
-            <h2 className="font-display text-xl font-semibold text-foreground">
-              5. Data Visibility &amp; Security
+          <section className="space-y-2.5">
+            <h2 className="text-base font-semibold text-foreground">
+              Visibility and deletion
             </h2>
             <p>
-              Your display name, avatar, rating, and basic game statistics are
-              visible on your public profile page. Your email address is never
-              shown on public profiles or in user search results. Real-time game
-              and chat channels are restricted to authenticated room
-              participants.
-            </p>
-          </section>
-
-          <section className="space-y-2.5 text-sm sm:text-[15px]">
-            <h2 className="font-display text-xl font-semibold text-foreground">
-              6. Data Deletion &amp; Contact
-            </h2>
-            <p>
-              You may request deletion of your account and associated data at
-              any time by emailing{" "}
+              Your name, avatar, rating, and basic stats appear on your public
+              profile; your email address is never shown publicly. You can
+              revoke access from your Google or GitHub settings at any time, or
+              request full account deletion at{" "}
               <a
                 href="mailto:yuvrajsinh476@gmail.com"
-                className="text-brand underline underline-offset-4 hover:text-brand-hover"
+                className="text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
               >
                 yuvrajsinh476@gmail.com
               </a>
-              . You can also revoke Chessmate&apos;s access at any time from
-              your Google Account or GitHub settings.
+              .
             </p>
           </section>
 
-          <footer className="pt-5 border-t border-border flex items-center gap-6 font-mono text-xs">
-            <Link href="/" className="text-brand hover:underline underline-offset-4">
-              Back to Home
+          <nav
+            aria-label="Legal navigation"
+            className="flex items-center gap-6 pt-4 text-sm text-ink-3"
+          >
+            <Link
+              href="/"
+              className="transition-colors hover:text-foreground"
+            >
+              Home
             </Link>
-            <Link href="/terms" className="text-ink-2 hover:text-foreground">
+            <Link
+              href="/terms"
+              className="transition-colors hover:text-foreground"
+            >
               Terms of Service
             </Link>
-          </footer>
+          </nav>
         </article>
       </MaxWidthWrapper>
     </main>
