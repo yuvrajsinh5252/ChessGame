@@ -1,52 +1,31 @@
 import { UserStats } from "@prisma/client";
-import { Activity, Target, Trophy } from "lucide-react";
-import { FaChessKnight } from "react-icons/fa";
 
 export async function QuickStats({ userProfile }: { userProfile: UserStats }) {
+  const gamesPlayed = userProfile?.gamesPlayed || 0;
+  const wins = userProfile?.wins || 0;
+  const losses = userProfile?.losses || 0;
+  const winRate =
+    gamesPlayed > 0 ? ((wins / gamesPlayed) * 100).toFixed(1) + "%" : "0%";
+
+  const stats = [
+    { label: "Games played", value: gamesPlayed, tone: "text-foreground" },
+    { label: "Wins", value: wins, tone: "text-sage" },
+    { label: "Losses", value: losses, tone: "text-destructive" },
+    { label: "Win rate", value: winRate, tone: "text-foreground" },
+  ];
+
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-      <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
-        <div className="flex items-center space-x-3 mb-4">
-          <FaChessKnight className="w-6 h-6 text-blue-500" />
-          <h3 className="text-lg font-semibold">Games Played</h3>
+    <dl className="reveal-item grid grid-cols-2 md:grid-cols-4 gap-y-6 gap-x-8 pb-8 mb-8 border-b border-border/80">
+      {stats.map((stat) => (
+        <div key={stat.label}>
+          <dt className="text-xs font-medium text-ink-3">{stat.label}</dt>
+          <dd
+            className={`mt-1 text-3xl font-semibold tabular-nums ${stat.tone}`}
+          >
+            {stat.value}
+          </dd>
         </div>
-        <p className="text-3xl font-bold text-gray-800 dark:text-white max-sm:text-center">
-          {userProfile?.gamesPlayed || 0}
-        </p>
-      </div>
-
-      <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
-        <div className="flex items-center space-x-3 mb-4">
-          <Trophy className="w-6 h-6 text-yellow-500" />
-          <h3 className="text-lg font-semibold">Wins</h3>
-        </div>
-        <p className="text-3xl font-bold text-gray-800 dark:text-white max-sm:text-center">
-          {userProfile?.wins || 0}
-        </p>
-      </div>
-
-      <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
-        <div className="flex items-center space-x-3 mb-4">
-          <Target className="w-6 h-6 text-red-500" />
-          <h3 className="text-lg font-semibold">Losses</h3>
-        </div>
-        <p className="text-3xl font-bold text-gray-800 dark:text-white max-sm:text-center">
-          {userProfile?.losses || 0}
-        </p>
-      </div>
-
-      <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
-        <div className="flex items-center space-x-3 mb-4">
-          <Activity className="w-6 h-6 text-green-500" />
-          <h3 className="text-lg font-semibold">Win Rate</h3>
-        </div>
-        <p className="text-3xl font-bold text-gray-800 dark:text-white max-sm:text-center">
-          {userProfile && userProfile.gamesPlayed > 0
-            ? ((userProfile.wins / userProfile.gamesPlayed) * 100).toFixed(1) +
-              "%"
-            : "0%"}
-        </p>
-      </div>
-    </div>
+      ))}
+    </dl>
   );
 }

@@ -1,10 +1,10 @@
 import { UserStats } from "@prisma/client";
+import { Check, Crown, Flame, Lock, Star, Trophy } from "lucide-react";
 
 export interface Achievement {
   id: string;
   name: string;
   description: string;
-  icon: string;
   tier: "bronze" | "silver" | "gold" | "platinum";
   unlocked: boolean;
 }
@@ -14,15 +14,13 @@ export const achievements: Achievement[] = [
     id: "first_win",
     name: "First Victory",
     description: "Win your first chess game",
-    icon: "🏆",
     tier: "bronze",
     unlocked: false,
   },
   {
     id: "checkmate_master",
     name: "Checkmate Master",
-    description: "Win 10 games by checkmate",
-    icon: "👑",
+    description: "Win 10 games",
     tier: "silver",
     unlocked: false,
   },
@@ -30,7 +28,6 @@ export const achievements: Achievement[] = [
     id: "grandmaster",
     name: "Grandmaster",
     description: "Achieve 2000+ rating",
-    icon: "🌟",
     tier: "platinum",
     unlocked: false,
   },
@@ -38,26 +35,26 @@ export const achievements: Achievement[] = [
     id: "streak_master",
     name: "Winning Streak",
     description: "Win 5 games in a row",
-    icon: "🔥",
     tier: "gold",
     unlocked: false,
   },
 ];
 
-export function AchievementsList({ userProfile }: { userProfile: UserStats }) {
-  const getTierColor = (tier: Achievement["tier"]) => {
-    switch (tier) {
-      case "bronze":
-        return "from-amber-700 to-amber-500";
-      case "silver":
-        return "from-gray-400 to-gray-300";
-      case "gold":
-        return "from-yellow-500 to-yellow-300";
-      case "platinum":
-        return "from-cyan-400 to-blue-500";
-    }
-  };
+const ICONS = {
+  first_win: Trophy,
+  checkmate_master: Crown,
+  grandmaster: Star,
+  streak_master: Flame,
+} as const;
 
+const TIER_STYLES: Record<Achievement["tier"], string> = {
+  bronze: "border-[#9B6A44]/40 text-[#9B6A44] dark:text-[#CFA077]",
+  silver: "border-ink-3/40 text-ink-2",
+  gold: "border-ochre/45 text-ochre",
+  platinum: "border-brand/45 text-brand",
+};
+
+export function AchievementsList({ userProfile }: { userProfile: UserStats }) {
   const unlockedAchievements = achievements.map((achievement) => ({
     ...achievement,
     unlocked:
@@ -68,66 +65,60 @@ export function AchievementsList({ userProfile }: { userProfile: UserStats }) {
   }));
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 p-4 sm:p-6">
-      {unlockedAchievements.map((achievement) => (
-        <div
-          key={achievement.id}
-          className={`relative overflow-hidden rounded-xl backdrop-blur-sm ${
-            achievement.unlocked
-              ? "bg-gradient-to-br from-gray-800/90 to-gray-900/90 border-gray-700/50"
-              : "bg-gray-900/40 border-gray-800/40"
-          } border p-4 sm:p-5 transition-all duration-300 hover:scale-[1.03] hover:shadow-xl hover:shadow-gray-900/20 group`}
-        >
-          <div className="flex items-center gap-3 sm:gap-5">
-            <div
-              className={`flex h-14 w-14 sm:h-18 sm:w-18 items-center justify-center rounded-2xl bg-gradient-to-br ${
-                achievement.unlocked
-                  ? getTierColor(achievement.tier)
-                  : "from-gray-800 to-gray-700"
-              } text-2xl sm:text-3xl shadow-lg transform transition-transform duration-300 group-hover:scale-110`}
-            >
-              {achievement.icon}
-            </div>
-            <div className="flex-1 space-y-1 sm:space-y-2">
-              <div className="flex items-center gap-2 sm:gap-3">
-                <h3 className="font-bold text-base sm:text-lg text-white/90">
-                  {achievement.name}
-                </h3>
-                <span
-                  className={`text-xs px-2 sm:px-3 py-0.5 sm:py-1 rounded-full font-medium ${
-                    achievement.unlocked
-                      ? "bg-green-500/20 text-green-400 border border-green-500/20"
-                      : "bg-gray-700/50 text-gray-200 border border-gray-700/30"
-                  }`}
-                >
-                  {achievement.unlocked ? "Unlocked" : "Locked"}
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6">
+      {unlockedAchievements.map((achievement) => {
+        const Icon =
+          ICONS[achievement.id as keyof typeof ICONS] ?? Trophy;
+        return (
+          <div
+            key={achievement.id}
+            className={`flex flex-col gap-2.5 border-t border-border/80 pt-4 transition-opacity ${
+              achievement.unlocked ? "opacity-100" : "opacity-55"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <Icon
+                className={`h-4 w-4 ${
+                  achievement.unlocked
+                    ? TIER_STYLES[achievement.tier].split(" ").slice(1).join(" ")
+                    : "text-ink-3"
+                }`}
+                strokeWidth={1.75}
+              />
+              {achievement.unlocked ? (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-sage">
+                  <Check className="h-3 w-3" strokeWidth={2} />
+                  Earned
                 </span>
-              </div>
-              <p className="text-xs sm:text-sm text-gray-200 font-medium">
+              ) : (
+                <span className="inline-flex items-center gap-1 text-xs text-ink-3">
+                  <Lock className="h-3 w-3" strokeWidth={1.75} />
+                  Locked
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-0.5">
+              <h3 className="font-medium text-sm text-foreground">
+                {achievement.name}
+              </h3>
+              <p className="text-xs text-ink-2 leading-relaxed">
                 {achievement.description}
               </p>
-              <div>
-                <span
-                  className={`text-xs text-white uppercase tracking-wider px-2 sm:px-3 py-1 sm:py-1.5 rounded-full
-            ${
-              achievement.unlocked
-                ? `bg-gradient-to-r ${getTierColor(achievement.tier)} shadow-sm`
-                : "bg-gray-600"
-            }
-            font-semibold`}
-                >
-                  {achievement.tier}
-                </span>
-              </div>
             </div>
+
+            <span
+              className={`text-xs capitalize ${
+                achievement.unlocked
+                  ? TIER_STYLES[achievement.tier].split(" ").slice(1).join(" ")
+                  : "text-ink-3"
+              }`}
+            >
+              {achievement.tier} tier
+            </span>
           </div>
-          {achievement.unlocked && (
-            <div className="absolute top-2 sm:top-3 right-2 sm:right-3">
-              <span className="text-green-400 text-xl sm:text-2xl">✓</span>
-            </div>
-          )}
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

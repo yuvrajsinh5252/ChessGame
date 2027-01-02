@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, UserMinus, X } from "lucide-react";
+import { Check, Loader2, UserMinus, X } from "lucide-react";
 import {
   getFriends,
   getPendingFriendRequests,
@@ -67,64 +67,65 @@ export function FriendsList() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        {[...Array(2)].map((_, j) => (
+      <div className="space-y-2.5">
+        {[0, 1].map((j) => (
           <div
             key={j}
-            className="flex items-center justify-between p-3 py-6 bg-white dark:bg-gray-800 rounded-lg shadow-sm"
-          >
-            <div className="flex items-center space-x-3">
-              <div className="space-y-1"></div>
-            </div>
-          </div>
+            className="h-14 rounded-md border border-border bg-surface-2/60 animate-pulse"
+          />
         ))}
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {pendingRequests.length > 0 && (
-        <div className="space-y-4">
-          <h3 className="text-lg font-semibold">Friend Requests</h3>
-          <div className="space-y-2 overflow-y-scroll no-scrollbar max-h-40">
+        <div className="space-y-2.5">
+          <h3 className="text-xs font-medium text-ink-3">
+            Pending requests ({pendingRequests.length})
+          </h3>
+          <div className="space-y-2 overflow-y-auto no-scrollbar max-h-40">
             {pendingRequests.map((req) => (
               <div
                 key={req.id}
-                className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg shadow-sm"
+                className="flex items-center justify-between gap-3 rounded-md border border-border bg-background p-2.5"
               >
                 <Link
                   href={`/profile/${req.id}`}
-                  className="flex items-center space-x-3"
+                  className="flex items-center gap-2.5 min-w-0 hover:opacity-85"
                 >
                   <Image
-                    src={req.image || "/default-avatar.png"}
+                    src={req.image || "/logo2.png"}
                     alt={req.name || "User"}
-                    width={40}
-                    height={40}
-                    className="rounded-full"
+                    width={36}
+                    height={36}
+                    className="h-9 w-9 shrink-0 rounded-full border border-border object-cover"
                   />
-                  <span className="font-medium truncate max-sm:max-w-[80px]">
+                  <span className="text-sm font-medium text-foreground truncate">
                     {req.name}
                   </span>
                 </Link>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 shrink-0">
                   <Button
-                    size="sm"
+                    size="icon"
+                    variant="brand"
+                    className="h-8 w-8"
                     onClick={() => handleFriendAction("accept-friend", req.id)}
                     disabled={isActionLoading === req.id}
                     aria-label="Accept friend request"
                   >
-                    <Check className="w-4 h-4" />
+                    <Check className="h-4 w-4" strokeWidth={1.75} />
                   </Button>
                   <Button
-                    size="sm"
+                    size="icon"
                     variant="outline"
+                    className="h-8 w-8"
                     onClick={() => handleFriendAction("decline-friend", req.id)}
                     disabled={isActionLoading === req.id}
                     aria-label="Decline friend request"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="h-4 w-4" strokeWidth={1.75} />
                   </Button>
                 </div>
               </div>
@@ -133,65 +134,75 @@ export function FriendsList() {
         </div>
       )}
 
-      <div className="space-y-4">
-        <h3 className="text-lg font-semibold">Friends</h3>
-        <div className="space-y-2 overflow-y-scroll no-scrollbar max-h-44">
-          {friends.map((friend) => (
-            <div
-              key={friend.id}
-              className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg shadow-sm"
-            >
-              <Link
-                href={`/profile/${friend.id}`}
-                className="flex items-center space-x-3"
+      <div className="space-y-2.5">
+        <h3 className="text-xs font-medium text-ink-3">
+          Friends ({friends.length})
+        </h3>
+        {friends.length === 0 ? (
+          <p className="rounded-md border border-dashed border-border py-5 text-center text-xs text-ink-3">
+            No friends added yet. Search for players above.
+          </p>
+        ) : (
+          <div className="space-y-2 overflow-y-auto no-scrollbar max-h-48">
+            {friends.map((friend) => (
+              <div
+                key={friend.id}
+                className="flex items-center justify-between gap-3 rounded-md border border-border bg-background p-2.5"
               >
-                <div className="relative">
-                  <Image
-                    src={friend.image || "/default-avatar.png"}
-                    alt={friend.name || "User"}
-                    width={40}
-                    height={40}
-                    className="rounded-full"
-                  />
-                  <div
-                    className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white
-                      ${
+                <Link
+                  href={`/profile/${friend.id}`}
+                  className="flex items-center gap-2.5 min-w-0 hover:opacity-85"
+                >
+                  <div className="relative shrink-0">
+                    <Image
+                      src={friend.image || "/logo2.png"}
+                      alt={friend.name || "User"}
+                      width={36}
+                      height={36}
+                      className="h-9 w-9 rounded-full border border-border object-cover"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card ${
                         friend.status === "ONLINE"
-                          ? "bg-green-500"
+                          ? "bg-sage"
                           : friend.status === "IN_GAME"
-                          ? "bg-yellow-500"
-                          : "bg-gray-500"
+                          ? "bg-ochre"
+                          : "bg-ink-3"
                       }`}
-                  />
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-medium truncate max-sm:max-w-[80px]">
-                    {friend.name}
-                  </span>
-                  <span className="text-sm text-gray-500">
-                    {friend.status === "ONLINE"
-                      ? "Online"
-                      : friend.status === "IN_GAME"
-                      ? "In Game"
-                      : "Offline"}
-                  </span>
-                </div>
-              </Link>
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={() => handleFriendAction("remove-friend", friend.id)}
-                disabled={isActionLoading === friend.id}
-              >
-                {isActionLoading === friend.id ? (
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                ) : (
-                  <UserMinus className="w-4 h-4" />
-                )}
-              </Button>
-            </div>
-          ))}
-        </div>
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-sm font-medium text-foreground truncate">
+                      {friend.name}
+                    </span>
+                    <span className="block text-[11px] text-ink-3">
+                      {friend.status === "ONLINE"
+                        ? "Online"
+                        : friend.status === "IN_GAME"
+                        ? "In game"
+                        : "Offline"}
+                    </span>
+                  </div>
+                </Link>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8 text-ink-3 hover:text-brand"
+                  aria-label={`Remove ${friend.name || "friend"}`}
+                  onClick={() => handleFriendAction("remove-friend", friend.id)}
+                  disabled={isActionLoading === friend.id}
+                >
+                  {isActionLoading === friend.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <UserMinus className="h-4 w-4" strokeWidth={1.75} />
+                  )}
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

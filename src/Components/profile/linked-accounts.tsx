@@ -17,29 +17,33 @@ export function LinkedAccounts({
   const connectedSet = new Set(connectedProviders);
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-      <h2 className="text-xl font-semibold mb-4 flex items-center">
-        <Link2 className="w-5 h-5 mr-2 text-blue-500" />
-        Connected Accounts
-      </h2>
-      <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
-        Link both GitHub and Google while signed in so you can sign in with
-        either provider securely.
-      </p>
-      <div className="flex flex-col sm:flex-row gap-3">
+    <section className="space-y-4">
+      <div className="space-y-1">
+        <div className="flex items-center gap-2">
+          <Link2 className="h-4 w-4 text-ink-2" strokeWidth={1.75} />
+          <h2 className="text-lg font-semibold text-foreground">
+            Connected accounts
+          </h2>
+        </div>
+        <p className="text-sm text-ink-2">
+          Link both GitHub and Google while signed in so you can access your
+          account from either provider.
+        </p>
+      </div>
+      <div className="divide-y divide-border/80 border-t border-b border-border/80 max-w-xl">
         {PROVIDERS.map(({ id, label }) => {
           const isConnected = connectedSet.has(id);
           return (
             <div
               key={id}
-              className="flex items-center justify-between gap-4 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3 flex-1"
+              className="flex items-center justify-between gap-4 py-3.5"
             >
-              <span className="font-medium text-gray-800 dark:text-gray-100">
+              <span className="text-sm font-medium text-foreground">
                 {label}
               </span>
               {isConnected ? (
-                <span className="flex items-center gap-1.5 text-sm text-green-600 dark:text-green-400">
-                  <CheckCircle2 className="w-4 h-4" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sage">
+                  <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
                   Connected
                 </span>
               ) : (
@@ -55,6 +59,6 @@ export function LinkedAccounts({
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

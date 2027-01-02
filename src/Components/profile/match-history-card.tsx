@@ -1,6 +1,6 @@
 "use client";
 
-import { Trophy, MinusCircle, XCircle, Calendar } from "lucide-react";
+import { Trophy, MinusCircle, XCircle, Calendar, ArrowUpRight } from "lucide-react";
 import { gameHistory } from "@prisma/client";
 import { useEffect, useState } from "react";
 import { getUser } from "@/lib/actions/friends/user.actions";
@@ -22,10 +22,10 @@ export function MatchHistoryCard({
       for (const match of matchHistory) {
         try {
           const response = await getUser(match.opponentId);
-          names[match.opponentId] = response?.name || `Unknown Player`;
+          names[match.opponentId] = response?.name || "Unknown Player";
         } catch (error) {
           console.error("Error fetching opponent name:", error);
-          names[match.opponentId] = `Unknown Player`;
+          names[match.opponentId] = "Unknown Player";
         }
       }
       setOpponentNames(names);
@@ -35,86 +35,91 @@ export function MatchHistoryCard({
   }, [matchHistory]);
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold flex items-center">
-          <Calendar className="w-5 h-5 mr-2 text-blue-500" />
-          Match History
-        </h2>
-        <span className="text-sm text-gray-500 dark:text-gray-400">
-          {matchHistory.length} matches played
+    <section className="border-t border-border/80 pt-8">
+      <div className="flex items-baseline justify-between gap-4 mb-4">
+        <div className="flex items-center gap-2">
+          <Calendar className="h-4 w-4 text-ink-2" strokeWidth={1.75} />
+          <h2 className="text-lg font-semibold text-foreground">
+            Match history
+          </h2>
+        </div>
+        <span className="font-mono text-xs tabular-nums text-ink-3">
+          {matchHistory.length} {matchHistory.length === 1 ? "game" : "games"}
         </span>
       </div>
 
-      <div className="space-y-3 overflow-y-scroll max-h-96 no-scrollbar">
+      <div className="overflow-y-auto max-h-96 no-scrollbar divide-y divide-border/80">
         {matchHistory.length === 0 ? (
-          <div className="text-center py-8">
-            <Trophy className="w-12 h-12 mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-            <p className="text-gray-500 dark:text-gray-400">
+          <div className="py-10 text-center space-y-2">
+            <Trophy className="h-8 w-8 mx-auto text-ink-3 opacity-50" strokeWidth={1.5} />
+            <p className="text-sm font-medium text-foreground">
               No matches played yet
+            </p>
+            <p className="text-xs text-ink-2">
+              Finish an online match to log it here.
             </p>
           </div>
         ) : (
-          matchHistory.map((match) => (
-            <Link
-              href={`/profile/${match.opponentId}`}
-              key={match.id}
-              className="block hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-            >
-              <div className="flex items-center justify-between p-4 bg-gray-50/50 dark:bg-gray-700/50 rounded-lg border border-gray-100 dark:border-gray-600">
-                <div className="flex items-center space-x-4">
-                  <div
-                    className={`w-2 h-8 rounded-full ${
-                      match.result === match.playerColor
-                        ? "bg-green-500"
-                        : match.result !== "draw"
-                        ? "bg-red-500"
-                        : "bg-yellow-500"
+          matchHistory.map((match) => {
+            const isDraw = match.result === "draw";
+            const isWin = match.result === match.playerColor;
+            return (
+              <Link
+                href={`/profile/${match.opponentId}`}
+                key={match.id}
+                className="group flex items-center justify-between gap-4 py-3.5 px-2 -mx-2 rounded-md transition-colors hover:bg-surface-2/60"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className={`h-7 w-1 shrink-0 rounded-full ${
+                      isWin ? "bg-sage" : isDraw ? "bg-ochre" : "bg-brand"
                     }`}
                   />
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <p className="font-medium dark:text-gray-200">
-                        vs {opponentNames[match.opponentId] || `Loading...`}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-medium text-foreground truncate">
+                        vs {opponentNames[match.opponentId] || "Loading..."}
                       </p>
                       <span
-                        className={`px-2 py-0.5 text-xs rounded-full ${
-                          match.result === match.playerColor
-                            ? "bg-green-500"
-                            : match.result !== "draw"
-                            ? "bg-red-500"
-                            : "bg-yellow-500"
+                        className={`shrink-0 rounded-sm border px-1.5 py-0.5 text-[11px] font-medium capitalize ${
+                          isWin
+                            ? "border-sage/35 bg-sage/10 text-sage"
+                            : isDraw
+                            ? "border-ochre/35 bg-ochre/10 text-ochre"
+                            : "border-brand/35 bg-brand/10 text-brand"
                         }`}
                       >
-                        {match.result.toUpperCase()}
+                        {match.result}
                       </span>
                     </div>
-                    <div className="flex items-center space-x-2 mt-1 text-sm text-gray-500 dark:text-gray-400">
-                      <span>Played as {match.playerColor}</span>
-                      <span>•</span>
-                      <span className="flex items-center">
-                        <Calendar className="w-3 h-3 mr-1" />
+                    <div className="mt-0.5 flex items-center gap-2 text-xs text-ink-3 font-mono">
+                      <span>as {match.playerColor}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>
                         {formatDistanceToNow(new Date(match.createdAt))} ago
                       </span>
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center">
+
+                <div className="flex items-center gap-2 shrink-0">
                   {match.result === "win" && (
-                    <Trophy className="w-5 h-5 text-green-500" />
+                    <Trophy className="h-4 w-4 text-sage" strokeWidth={1.75} />
                   )}
                   {match.result === "loss" && (
-                    <XCircle className="w-5 h-5 text-red-500" />
+                    <XCircle className="h-4 w-4 text-brand" strokeWidth={1.75} />
                   )}
-                  {match.result === "draw" && (
-                    <MinusCircle className="w-5 h-5 text-yellow-500" />
+                  {isDraw && (
+                    <MinusCircle className="h-4 w-4 text-ochre" strokeWidth={1.75} />
                   )}
+                  <ArrowUpRight className="h-3.5 w-3.5 text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" strokeWidth={1.75} />
                 </div>
-              </div>
-            </Link>
-          ))
+              </Link>
+            );
+          })
         )}
       </div>
-    </div>
+    </section>
   );
 }

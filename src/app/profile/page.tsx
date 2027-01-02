@@ -2,10 +2,13 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { MatchHistoryCard } from "@/Components/profile/match-history-card";
 import { QuickStats } from "@/Components/profile/quickStats";
+import MaxWidthWrapper from "@/Components/common/MaxWidthWrapper";
 import Image from "next/image";
+import Link from "next/link";
 import { Trophy } from "lucide-react";
 import { AchievementsList } from "@/Components/profile/achievements";
 import { LinkedAccounts } from "@/Components/profile/linked-accounts";
+import { Button } from "@/Components/ui/button";
 import type { Metadata } from "next";
 import { generatePageSEO } from "@/lib/seo";
 
@@ -68,9 +71,21 @@ export default async function Page() {
 
   if (!session?.user?.id) {
     return (
-      <div className="h-screen flex items-center justify-center">
-        <p>Not authenticated</p>
-      </div>
+      <main className="min-h-svh pt-24 pb-16 flex items-center justify-center">
+        <MaxWidthWrapper className="flex justify-center">
+          <div className="w-full max-w-md rounded-lg border border-border bg-card p-8 text-center space-y-4">
+            <h1 className="text-2xl font-semibold text-foreground">
+              Sign in required
+            </h1>
+            <p className="text-sm text-ink-2">
+              Please sign in to view your player profile and match history.
+            </p>
+            <Button asChild variant="brand" className="w-full">
+              <Link href="/">Back to home</Link>
+            </Button>
+          </div>
+        </MaxWidthWrapper>
+      </main>
     );
   }
 
@@ -78,51 +93,68 @@ export default async function Page() {
   const matchHistory = await MatchHistory(session.user.id);
 
   if (!userProfile) {
-    return <div>User profile not found</div>;
+    return (
+      <main className="min-h-svh pt-24 pb-16 flex items-center justify-center">
+        <p className="text-sm text-ink-2">User profile not found.</p>
+      </main>
+    );
   }
 
   return (
-    <div className="min-h-screen pt-24 bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
-      <div className="container mx-auto p-4 py-8">
-        <div className="flex flex-col items-center mb-8 relative">
-          <div className="absolute md:top-0 md:right-4 top-[-2rem] right-0 bg-gradient-to-r from-purple-500 to-blue-500 rounded-lg p-3 md:p-4 text-white">
-            <div className="text-xs md:text-sm">Rating</div>
-            <div className="text-2xl md:text-3xl font-bold">
-              {userProfile.userStats?.rating || 1200}
+    <main className="min-h-svh pt-24 pb-16">
+      <MaxWidthWrapper>
+        {/* Header plaque */}
+        <header className="reveal-item flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b border-border pb-8 mb-8">
+          <div className="flex items-center gap-5 min-w-0">
+            <Image
+              src={userProfile.image || "/logo2.png"}
+              alt={userProfile.name || "User Avatar"}
+              width={88}
+              height={88}
+              className="h-20 w-20 sm:h-[88px] sm:w-[88px] shrink-0 rounded-full border border-border object-cover"
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-ink-3">
+                Player profile
+              </p>
+              <h1 className="mt-1 text-3xl font-semibold tracking-tight text-foreground truncate">
+                {userProfile.name}
+              </h1>
+              <p className="mt-0.5 text-sm text-ink-2 truncate">
+                {userProfile.email}
+              </p>
             </div>
           </div>
-          <Image
-            src={userProfile.image || "/logo.png"}
-            alt="User Avatar"
-            width={128}
-            height={128}
-            className="rounded-full"
-          />
 
-          <h1 className="text-3xl font-bold mt-4 text-gray-800 dark:text-white">
-            {userProfile.name}
-          </h1>
-          <p className="text-gray-500 dark:text-gray-400">
-            {userProfile.email}
-          </p>
-        </div>
+          <div className="flex sm:flex-col items-baseline sm:items-end justify-between shrink-0">
+            <span className="text-xs font-medium text-ink-3">
+              Elo rating
+            </span>
+            <span className="font-mono text-3xl font-medium tabular-nums text-brand">
+              {userProfile.userStats?.rating || 1200}
+            </span>
+          </div>
+        </header>
 
         <QuickStats userProfile={userProfile.userStats!} />
-        <div className="flex gap-8 flex-col">
+
+        <div className="space-y-12">
           <LinkedAccounts
             connectedProviders={userProfile.accounts.map((a) => a.provider)}
           />
           <MatchHistoryCard matchHistory={matchHistory} />
 
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm">
-            <h2 className="text-xl font-semibold mb-6 flex items-center">
-              <Trophy className="w-5 h-5 mr-2 text-yellow-500" />
-              Achievements
-            </h2>
+          <section className="border-t border-border/80 pt-8">
+            <div className="flex items-center gap-2 mb-5">
+              <Trophy className="h-4 w-4 text-ochre" strokeWidth={1.75} />
+              <h2 className="text-lg font-semibold text-foreground">
+                Achievements
+              </h2>
+            </div>
             <AchievementsList userProfile={userProfile.userStats!} />
-          </div>
+          </section>
         </div>
-      </div>
-    </div>
+      </MaxWidthWrapper>
+    </main>
   );
 }

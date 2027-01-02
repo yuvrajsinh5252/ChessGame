@@ -38,10 +38,12 @@ export function FriendRequestButton({
   if (status === "ACCEPTED") {
     return (
       <Button
+        size="sm"
+        variant="outline"
         disabled={isLoading}
         onClick={() => runAction("remove-friend", null, null)}
       >
-        <UserMinus className="w-4 h-4 mr-2" />
+        <UserMinus className="h-4 w-4" strokeWidth={1.75} />
         Remove Friend
       </Button>
     );
@@ -51,18 +53,21 @@ export function FriendRequestButton({
     return (
       <div className="flex items-center gap-2">
         <Button
+          size="sm"
+          variant="brand"
           disabled={isLoading}
           onClick={() => runAction("accept-friend", "ACCEPTED", null)}
         >
-          <Check className="w-4 h-4 mr-2" />
+          <Check className="h-4 w-4" strokeWidth={1.75} />
           Accept Request
         </Button>
         <Button
+          size="sm"
           variant="outline"
           disabled={isLoading}
           onClick={() => runAction("decline-friend", null, null)}
         >
-          <X className="w-4 h-4 mr-2" />
+          <X className="h-4 w-4" strokeWidth={1.75} />
           Decline
         </Button>
       </div>
@@ -72,11 +77,12 @@ export function FriendRequestButton({
   if (status === "PENDING" && direction === "outgoing") {
     return (
       <Button
+        size="sm"
         variant="outline"
         disabled={isLoading}
         onClick={() => runAction("cancel-request", null, null)}
       >
-        <Clock className="w-4 h-4 mr-2" />
+        <Clock className="h-4 w-4" strokeWidth={1.75} />
         Cancel Request
       </Button>
     );
@@ -84,10 +90,12 @@ export function FriendRequestButton({
 
   return (
     <Button
+      size="sm"
+      variant="brand"
       disabled={isLoading}
       onClick={() => runAction("add-friend", "PENDING", "outgoing")}
     >
-      <UserPlus className="w-4 h-4 mr-2" />
+      <UserPlus className="h-4 w-4" strokeWidth={1.75} />
       Add Friend
     </Button>
   );

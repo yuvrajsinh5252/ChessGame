@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { generatePageSEO } from "@/lib/seo";
+import MaxWidthWrapper from "@/Components/common/MaxWidthWrapper";
 
 export const metadata: Metadata = generatePageSEO({
   title: "Terms of Service",
@@ -11,34 +12,37 @@ export const metadata: Metadata = generatePageSEO({
 
 export default function TermsOfServicePage() {
   return (
-    <main className="min-h-screen pt-28 pb-16 bg-gradient-to-b from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
-      <div className="container mx-auto px-4 max-w-3xl">
-        <div className="bg-white dark:bg-gray-800 rounded-xl p-8 shadow-sm space-y-6 text-gray-700 dark:text-gray-200 leading-relaxed">
-          <div className="space-y-2 border-b border-gray-200 dark:border-gray-700 pb-4">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+    <main className="min-h-svh pt-24 pb-20">
+      <MaxWidthWrapper className="max-w-2xl">
+        <article className="space-y-7 text-ink-2 leading-relaxed">
+          <header className="space-y-1.5 border-b border-border pb-5">
+            <p className="text-xs font-medium text-brand">
+              Legal
+            </p>
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
               Terms of Service
             </h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
+            <p className="font-mono text-xs text-ink-3">
               Last updated: January 1, 2027
             </p>
-          </div>
+          </header>
 
-          <section className="space-y-2">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+          <section className="space-y-2.5 text-sm sm:text-[15px]">
+            <h2 className="font-display text-xl font-semibold text-foreground">
               1. Acceptance of Terms
             </h2>
             <p>
               By accessing or using Chessmate (
               <a
                 href="https://chess.yuvrajsinh.dev"
-                className="text-blue-600 dark:text-blue-400 hover:underline"
+                className="text-brand underline underline-offset-4 hover:text-brand-hover"
               >
                 chess.yuvrajsinh.dev
               </a>
               ), you agree to be bound by these Terms of Service and our{" "}
               <Link
                 href="/privacy"
-                className="text-blue-600 dark:text-blue-400 hover:underline"
+                className="text-brand underline underline-offset-4 hover:text-brand-hover"
               >
                 Privacy Policy
               </Link>
@@ -46,8 +50,8 @@ export default function TermsOfServicePage() {
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+          <section className="space-y-2.5 text-sm sm:text-[15px]">
+            <h2 className="font-display text-xl font-semibold text-foreground">
               2. Accounts &amp; Access
             </h2>
             <p>
@@ -57,12 +61,12 @@ export default function TermsOfServicePage() {
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+          <section className="space-y-2.5 text-sm sm:text-[15px]">
+            <h2 className="font-display text-xl font-semibold text-foreground">
               3. Acceptable Use &amp; Fair Play
             </h2>
             <p>You agree not to:</p>
-            <ul className="list-disc pl-6 space-y-1">
+            <ul className="list-disc pl-5 space-y-1">
               <li>
                 Send abusive, harassing, unlawful, or spam content through
                 in-game chat.
@@ -79,8 +83,8 @@ export default function TermsOfServicePage() {
             </ul>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+          <section className="space-y-2.5 text-sm sm:text-[15px]">
+            <h2 className="font-display text-xl font-semibold text-foreground">
               4. Availability &amp; Disclaimer
             </h2>
             <p>
@@ -91,8 +95,8 @@ export default function TermsOfServicePage() {
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+          <section className="space-y-2.5 text-sm sm:text-[15px]">
+            <h2 className="font-display text-xl font-semibold text-foreground">
               5. Limitation of Liability
             </h2>
             <p>
@@ -102,15 +106,15 @@ export default function TermsOfServicePage() {
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+          <section className="space-y-2.5 text-sm sm:text-[15px]">
+            <h2 className="font-display text-xl font-semibold text-foreground">
               6. Contact
             </h2>
             <p>
               If you have questions about these Terms, contact{" "}
               <a
                 href="mailto:yuvrajsinh476@gmail.com"
-                className="text-blue-600 dark:text-blue-400 hover:underline"
+                className="text-brand underline underline-offset-4 hover:text-brand-hover"
               >
                 yuvrajsinh476@gmail.com
               </a>
@@ -118,22 +122,16 @@ export default function TermsOfServicePage() {
             </p>
           </section>
 
-          <div className="pt-4 border-t border-gray-200 dark:border-gray-700 text-sm flex gap-4">
-            <Link
-              href="/"
-              className="text-blue-600 dark:text-blue-400 hover:underline"
-            >
+          <footer className="pt-5 border-t border-border flex items-center gap-6 font-mono text-xs">
+            <Link href="/" className="text-brand hover:underline underline-offset-4">
               Back to Home
             </Link>
-            <Link
-              href="/privacy"
-              className="text-blue-600 dark:text-blue-400 hover:underline"
-            >
+            <Link href="/privacy" className="text-ink-2 hover:text-foreground">
               Privacy Policy
             </Link>
-          </div>
-        </div>
-      </div>
+          </footer>
+        </article>
+      </MaxWidthWrapper>
     </main>
   );
 }

@@ -1,25 +1,18 @@
 "use client";
 
-import { signOut } from "next-auth/react";
 import Image from "next/image";
+import Link from "next/link";
+import { signIn } from "next-auth/react";
+import { LogIn, Menu, Users, X } from "lucide-react";
 import { ChessTheme } from "../themes/chess-theme";
 import ThemeToggle from "../themes/theme-toggle";
-import Link from "next/link";
 import { Button } from "../ui/button";
-import { signIn } from "next-auth/react";
-import { GitHubLogoIcon } from "@radix-ui/react-icons";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "../ui/dialog";
-import { FriendsList } from "../friends/FriendsList";
-import { UserSearch } from "../friends/UserSearch";
-import { UserPlus } from "lucide-react";
-import { RiLoginCircleLine } from "react-icons/ri";
+const MOBILE_LINKS = [
+  { href: "/online-multiplayer", label: "Online match" },
+  { href: "/computer", label: "Play computer" },
+  { href: "/two-player", label: "Local match" },
+] as const;
 
 interface HamburgerMenuProps {
   isOpen: boolean;
@@ -28,142 +21,113 @@ interface HamburgerMenuProps {
 
 export function HamburgerMenu({ isOpen, onClick }: HamburgerMenuProps) {
   return (
-    <button
-      className="relative w-10 h-10 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 md:hidden focus:outline-none group"
+    <Button
+      variant="ghost"
+      size="icon"
       onClick={onClick}
-      aria-label="Toggle Menu"
+      aria-label={isOpen ? "Close menu" : "Open menu"}
+      aria-expanded={isOpen}
+      className="md:hidden text-foreground"
     >
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5">
-        <span
-          className={`absolute top-0.5 block h-0.5 w-5 rounded-full bg-current transform transition-all duration-300 ease-in-out ${
-            isOpen ? "rotate-45 translate-y-1" : ""
-          }`}
-        />
-        <span
-          className={`absolute top-2 block h-0.5 w-5 rounded-full bg-current transform transition-all duration-300 ease-in-out ${
-            isOpen ? "opacity-0" : ""
-          }`}
-        />
-        <span
-          className={`absolute top-3.5 block h-0.5 w-5 rounded-full bg-current transform transition-all duration-300 ease-in-out ${
-            isOpen ? "-rotate-45 -translate-y-2" : ""
-          }`}
-        />
-      </div>
-    </button>
+      {isOpen ? (
+        <X className="h-5 w-5" strokeWidth={1.75} />
+      ) : (
+        <Menu className="h-5 w-5" strokeWidth={1.75} />
+      )}
+    </Button>
   );
 }
 
-export function HamBurger({
-  isMobileMenuOpen,
+export function MobileNavDrawer({
+  isOpen,
+  onClose,
+  pathname,
   status,
   session,
-  isDialogOpen,
-  setIsDialogOpen,
+  onOpenFriends,
+  onOpenProfile,
 }: {
-  isMobileMenuOpen: boolean;
+  isOpen: boolean;
+  onClose: () => void;
+  pathname: string | null;
   status: string;
   session: any;
-  isDialogOpen: boolean;
-  setIsDialogOpen: (value: boolean) => void;
+  onOpenFriends: () => void;
+  onOpenProfile: () => void;
 }) {
+  if (!isOpen) return null;
+
   return (
-    <div
-      className={`absolute top-0 left-0 w-full transform transition-transform duration-300 ease-in-out ${
-        isMobileMenuOpen ? "translate-y-[72px]" : "-translate-y-full"
-      } bg-white dark:bg-gray-900 shadow-lg md:hidden p-4 rounded-b-lg`}
-    >
-      <div className="flex justify-center gap-10 items-center">
-        <ChessTheme />
-        <ThemeToggle />
+    <div className="border-t border-border bg-card px-5 py-4 md:hidden">
+      <nav aria-label="Mobile" className="flex flex-col gap-1 pb-4 border-b border-border">
+        {MOBILE_LINKS.map((link) => {
+          const isActive =
+            pathname === link.href || pathname?.startsWith(link.href);
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              onClick={onClose}
+              className={`flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
+                isActive
+                  ? "bg-surface-2 text-brand"
+                  : "text-foreground hover:bg-surface-2"
+              }`}
+            >
+              {link.label}
+              {isActive && (
+                <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="flex items-center justify-between pt-4 gap-3">
+        <div className="flex items-center gap-1">
+          <ChessTheme />
+          <ThemeToggle />
+          {session && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Friends"
+              onClick={onOpenFriends}
+              className="text-ink-2 hover:text-foreground"
+            >
+              <Users className="h-[18px] w-[18px]" strokeWidth={1.75} />
+            </Button>
+          )}
+        </div>
+
         {status === "loading" ? (
-          <div className="w-9 h-9 rounded-full bg-gray-200 dark:bg-gray-500 animate-pulse" />
+          <div className="h-9 w-9 rounded-full bg-surface-2 animate-pulse" />
         ) : session ? (
-          <div className="flex items-center gap-2">
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button variant={"ghost"} size="sm" className="mr-2">
-                  <UserPlus className="w-6 h-6" />
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px] max-sm:w-[300px] rounded-lg">
-                <DialogHeader>
-                  <DialogTitle>Find Friends</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-6">
-                  <UserSearch />
-                  <div className="border-t pt-4">
-                    <FriendsList />
-                  </div>
-                </div>
-              </DialogContent>
-            </Dialog>
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-              <DialogTrigger>
-                <div className="flex items-center gap-2">
-                  <Image
-                    src={session.user?.image || "/default-avatar.png"}
-                    width={36}
-                    height={36}
-                    className="rounded-full"
-                    alt="Profile"
-                  />
-                </div>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px] max-sm:w-[300px] rounded-lg">
-                <DialogHeader>
-                  <DialogTitle></DialogTitle>
-                </DialogHeader>
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col sm:flex-row sm:justify-between gap-4 sm:gap-2">
-                    <div className="flex items-center gap-2">
-                      <Image
-                        src={session.user?.image || "/default-avatar.png"}
-                        width={50}
-                        height={50}
-                        className="rounded-full"
-                        alt="Profile"
-                      />
-                      <div>
-                        <p className="font-medium line-clamp-1">
-                          {session.user?.name}
-                        </p>
-                        <p className="text-sm text-gray-500 line-clamp-1">
-                          {session.user?.email}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="self-start sm:self-center">
-                      <Button variant="outline" size="sm" asChild>
-                        <Link
-                          href="/profile"
-                          className="flex items-center gap-2"
-                          onClick={() => setIsDialogOpen(false)}
-                        >
-                          View Profile
-                        </Link>
-                      </Button>
-                    </div>
-                  </div>
-                  <Button
-                    className="w-full"
-                    variant="destructive"
-                    onClick={() => signOut()}
-                  >
-                    Sign Out
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </div>
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="flex items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-sm font-medium hover:bg-surface-2 cursor-pointer"
+          >
+            <Image
+              src={session.user?.image || "/logo.png"}
+              width={24}
+              height={24}
+              className="h-6 w-6 rounded-full object-cover"
+              alt={session.user?.name || "Profile"}
+            />
+            <span className="max-w-[120px] truncate">{session.user?.name}</span>
+          </button>
         ) : (
           <Button
-            variant="ghost"
-            className="flex items-center gap-2 hover:bg-gray-100 dark:hover:bg-gray-800 w-full md:w-auto justify-center"
-            onClick={() => signIn()}
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              onClose();
+              signIn();
+            }}
           >
-            <RiLoginCircleLine className="w-6 h-6" />
-            <span>Sign In</span>
+            <LogIn className="h-4 w-4" strokeWidth={1.75} />
+            <span>Sign in</span>
           </Button>
         )}
       </div>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
-import { Check, Search, UserPlus } from "lucide-react";
+import { Check, Loader2, Search, UserPlus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { searchUsers } from "@/lib/actions/friends/user.actions";
@@ -65,75 +65,85 @@ export function UserSearch() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex gap-2">
         <Input
-          placeholder="Search users..."
+          placeholder="Search players by name..."
+          aria-label="Search players"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSearch()}
           disabled={isLoading}
         />
-        <Button onClick={handleSearch} disabled={isLoading}>
+        <Button
+          onClick={handleSearch}
+          disabled={isLoading}
+          size="icon"
+          aria-label="Search"
+          className="h-10 w-10 shrink-0"
+        >
           {isLoading ? (
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Search className="w-4 h-4" />
+            <Search className="h-4 w-4" strokeWidth={1.75} />
           )}
         </Button>
       </div>
 
       {isLoading ? (
         <div className="space-y-2">
-          {[...Array(2)].map((_, i) => (
+          {[0, 1].map((i) => (
             <div
               key={i}
-              className="flex items-center justify-between p-3 py-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm"
-            >
-              <div className="flex items-center space-x-3"></div>
-            </div>
+              className="h-14 rounded-md border border-border bg-surface-2/60 animate-pulse"
+            />
           ))}
         </div>
       ) : (
         searchResults.length > 0 && (
-          <div className="space-y-2 overflow-y-scroll no-scrollbar max-h-44 ">
+          <div className="space-y-2 overflow-y-auto no-scrollbar max-h-44">
             {searchResults.map((user) => (
               <div
                 key={user.id}
-                className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg shadow-sm"
+                className="flex items-center justify-between gap-3 rounded-md border border-border bg-background p-2.5"
               >
                 <Link
                   href={`/profile/${user.id}`}
-                  className="flex items-center space-x-3"
+                  className="flex items-center gap-2.5 min-w-0 hover:opacity-85"
                 >
                   <Image
-                    src={user.image || "/default-avatar.png"}
+                    src={user.image || "/logo2.png"}
                     alt={user.name || "User"}
-                    width={40}
-                    height={40}
-                    className="rounded-full"
+                    width={36}
+                    height={36}
+                    className="h-9 w-9 shrink-0 rounded-full border border-border object-cover"
                   />
-                  <span className="font-medium truncate max-sm:max-w-[80px]">
+                  <span className="text-sm font-medium text-foreground truncate">
                     {user.name}
                   </span>
                 </Link>
                 {user.friendshipStatus === "ACCEPTED" ? (
-                  <span className="text-sm text-gray-500">Friends</span>
+                  <span className="text-xs font-medium text-sage shrink-0">
+                    Friends
+                  </span>
                 ) : user.friendshipStatus === "PENDING" &&
                   user.friendshipDirection === "outgoing" ? (
-                  <span className="text-sm text-gray-500">Request Sent</span>
+                  <span className="text-xs text-ink-3 shrink-0">
+                    Sent
+                  </span>
                 ) : user.friendshipStatus === "PENDING" &&
                   user.friendshipDirection === "incoming" ? (
                   <Button
                     size="sm"
+                    variant="brand"
                     onClick={() => handleAction("accept-friend", user.id)}
                     disabled={isActionLoading === user.id}
                   >
                     {isActionLoading === user.id ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <>
-                        <Check className="w-4 h-4 mr-2 max-sm:mr-0" />
+                        <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
                         <span className="max-sm:hidden">Accept</span>
                       </>
                     )}
@@ -146,11 +156,11 @@ export function UserSearch() {
                     disabled={isActionLoading === user.id}
                   >
                     {isActionLoading === user.id ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <>
-                        <UserPlus className="w-4 h-4 mr-2 max-sm:mr-0" />
-                        <span className="max-sm:hidden">Add Friend</span>
+                        <UserPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        <span className="max-sm:hidden">Add</span>
                       </>
                     )}
                   </Button>
